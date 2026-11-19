@@ -95,6 +95,7 @@ class Api:
             tamanho_mb = len(json.dumps(dados, default=str)) / (1024 * 1024)
             logging.info("Geração iniciada | tipo=%s | imagens=%d | payload=%.1f MB",
                          dados.get('tipo_beneficio_escolhido'), qtd_imagens, tamanho_mb)
+
         except Exception:
             logging.exception("Falha ao calcular o diagnóstico do payload")
    
@@ -146,6 +147,10 @@ class Api:
                 f"PROCURAÇÃO.docx": f"assets/templates/procuracao{sufixo_rep}.docx",
                 f"DECLARAÇÃO DE HIP.docx": f"assets/templates/declaracao_hipossuficiencia{sufixo_rep}.docx",
                 f"DECLARAÇÃO DE RENUNCIA.docx": f"assets/templates/declaracao_renuncia{sufixo_rep}.docx"
+            }
+        elif tipo_beneficio.startswith('civil_'):
+            documentos_para_gerar = {
+                f"INICIAL.docx": f"assets/templates/{tipo_beneficio}_template.docx"
             }
         else:
             documentos_para_gerar = {

@@ -14544,5 +14544,1007 @@ const baseMunicipios = {
         "endereco_inss": "Avenida Liberdade, n° 3362, Centro, Bayeux/PB - CEP: 58306-000",
         "oab_advogado": "36361-A",
         "uf_oab": "PB"
+    },
+    "acari/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Otávio Lamartine, n° 420, Centro, Acari/RN - CEP: 59370-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "assú/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "afonso bezerra/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "água nova/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "alexandria/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua José Marcelino, n° 275, Centro, Alexandria/RN - CEP: 59965-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "almino afonso/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel Antônio de Lima, n° s/n, Centro, Patu/RN - CEP: 59770-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "alto do rodrigues/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua São José, n° 14, Centro, Macau/RN - CEP: 59500-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "angicos/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "antônio martins/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "apodi/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua Governador Dix-Sept Rosado, n° 102, Centro, Apodi/RN - CEP: 59700-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "areia branca/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Coronel Liberalino, n° 274, Centro, Areia Branca/RN - CEP: 59655-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "arez/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "campo grande/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua 10 de Janeiro, n° 12, Centro, Caraúbas/RN - CEP: 59780-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "baía formosa/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua João do Amor Divino, n° 198, Centro, Canguaretama/RN - CEP: 59190-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "baraúna/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "barcelona/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "bento fernandes/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "bodó/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Vinte e Oito de Dezembro, n° 12, Centro, Currais Novos/RN - CEP: 59380-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "bom jesus/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Doutor Pedro Matos, n° 70, Centro, Macaíba/RN - CEP: 59280-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "brejinho/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "caiçara do norte/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "caiçara do rio do vento/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "caicó/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "campo redondo/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "canguaretama/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua João do Amor Divino, n° 198, Centro, Canguaretama/RN - CEP: 59190-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "caraúbas/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua 10 de Janeiro, n° 12, Centro, Caraúbas/RN - CEP: 59780-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "carnaúba dos dantas/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "carnaubais/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ceará-mirim/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Heráclito Vilar, n° 250, Centro, Ceará-Mirim/RN - CEP: 59570-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "cerro corá/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Vinte e Oito de Dezembro, n° 12, Centro, Currais Novos/RN - CEP: 59380-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "coronel ezequiel/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "coronel joão pessoa/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Lima, n° 110, Centro, São Miguel/RN - CEP: 59920-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "cruzeta/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Otávio Lamartine, n° 420, Centro, Acari/RN - CEP: 59370-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "currais novos/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Vinte e Oito de Dezembro, n° 12, Centro, Currais Novos/RN - CEP: 59380-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "doutor severiano/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Lima, n° 110, Centro, São Miguel/RN - CEP: 59920-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "parnamirim/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Edgar Dantas, n° 484, Centro, Parnamirim/RN - CEP: 59140-250",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "encanto/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "equador/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "espírito santo/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "extremoz/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Heráclito Vilar, n° 250, Centro, Ceará-Mirim/RN - CEP: 59570-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "felipe guerra/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua Governador Dix-Sept Rosado, n° 102, Centro, Apodi/RN - CEP: 59700-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "fernando pedroza/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "florânia/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Praça João Pedro, n° 33, Centro, Jucurutu/RN - CEP: 59330-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "francisco dantas/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "frutuoso gomes/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Fernandes, n° s/n, Centro, Umarizal/RN - CEP: 59865-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "galinhos/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua São José, n° 14, Centro, Macau/RN - CEP: 59500-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "goianinha/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "governador dix-sept rosado/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "grossos/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Coronel Liberalino, n° 274, Centro, Areia Branca/RN - CEP: 59655-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "guamaré/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua São José, n° 14, Centro, Macau/RN - CEP: 59500-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ielmo marinho/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Doutor Pedro Matos, n° 70, Centro, Macaíba/RN - CEP: 59280-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ipanguaçu/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ipueira/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "itajá/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "itaú/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua Governador Dix-Sept Rosado, n° 102, Centro, Apodi/RN - CEP: 59700-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jaçanã/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jandaíra/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "janduís/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua 10 de Janeiro, n° 12, Centro, Caraúbas/RN - CEP: 59780-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "januário cicco/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "japi/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jardim de angicos/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jardim de piranhas/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Padre João Maria, n° 230, Centro, Jardim de Piranhas/RN - CEP: 59324-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jardim do seridó/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "joão câmara/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "joão dias/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua José Marcelino, n° 275, Centro, Alexandria/RN - CEP: 59965-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "josé da penha/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jucurutu/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Praça João Pedro, n° 33, Centro, Jucurutu/RN - CEP: 59330-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "jundiá/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lagoa d'anta/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lagoa de pedras/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lagoa de velhos/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lagoa nova/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Vinte e Oito de Dezembro, n° 12, Centro, Currais Novos/RN - CEP: 59380-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lagoa salgada/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lajes/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lajes pintadas/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "lucrécia/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Fernandes, n° s/n, Centro, Umarizal/RN - CEP: 59865-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "luís gomes/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "macaíba/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Doutor Pedro Matos, n° 70, Centro, Macaíba/RN - CEP: 59280-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "macau/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua São José, n° 14, Centro, Macau/RN - CEP: 59500-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "major sales/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "marcelino vieira/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua José Marcelino, n° 275, Centro, Alexandria/RN - CEP: 59965-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "martins/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Doutor Almino, n° 260, Centro, Martins/RN - CEP: 59800-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "maxaranguape/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Heráclito Vilar, n° 250, Centro, Ceará-Mirim/RN - CEP: 59570-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "messias targino/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel Antônio de Lima, n° s/n, Centro, Patu/RN - CEP: 59770-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "montanhas/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "monte alegre/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Doutor Severino Rocha, n° s/n, Centro, Monte Alegre/RN - CEP: 59182-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "monte das gameleiras/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "mossoró/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "natal/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Apodi, n° 2150, Tirol, Natal/RN - CEP: 59020-130",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "nísia floresta/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Prefeito Inácio Henrique, n° 286, Centro, São José de Mipibu/RN - CEP: 59162-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "nova cruz/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "olho d'água do borges/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Fernandes, n° s/n, Centro, Umarizal/RN - CEP: 59865-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ouro branco/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "paraná/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "paraú/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "parazinho/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "parelhas/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "rio do fogo/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Praça Bom Jesus Navegantes, n° 30, Centro, Touros/RN - CEP: 59584-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "passa e fica/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "passagem/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "patu/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel Antônio de Lima, n° s/n, Centro, Patu/RN - CEP: 59770-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "santa maria/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pau dos ferros/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pedra grande/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pedra preta/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pedro avelino/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pedro velho/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua João do Amor Divino, n° 198, Centro, Canguaretama/RN - CEP: 59190-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pendências/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua São José, n° 14, Centro, Macau/RN - CEP: 59500-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pilões/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua José Marcelino, n° 275, Centro, Alexandria/RN - CEP: 59965-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "poço branco/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "portalegre/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "porto do mangue/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Coronel Liberalino, n° 274, Centro, Areia Branca/RN - CEP: 59655-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serra caiada/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "pureza/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Praça Bom Jesus Navegantes, n° 30, Centro, Touros/RN - CEP: 59584-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "rafael fernandes/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "rafael godeiro/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Fernandes, n° s/n, Centro, Umarizal/RN - CEP: 59865-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "riacho da cruz/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "riacho de santana/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "riachuelo/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "rodolfo fernandes/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua Governador Dix-Sept Rosado, n° 102, Centro, Apodi/RN - CEP: 59700-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "tibau/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "ruy barbosa/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "santa cruz/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "santana do matos/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Praça João Pedro, n° 33, Centro, Jucurutu/RN - CEP: 59330-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "santana do seridó/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Comendador José Cruz, n° 26, Centro, Parelhas/RN - CEP: 59360-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "santo antônio/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são bento do norte/rn": {
+        "subsecao": "Macau/RN",
+        "endereco_inss": "Rua Vereador José Severiano da Câmara, n° 90, Centro, João Câmara/RN - CEP: 59550-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são bento do trairí/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são fernando/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são francisco do oeste/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são gonçalo do amarante/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Alexandre Cavalcanti, n° 137, Centro, São Gonçalo do Amarante/RN - CEP: 59290-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são joão do sabugi/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são josé de mipibu/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Prefeito Inácio Henrique, n° 286, Centro, São José de Mipibu/RN - CEP: 59162-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são josé do campestre/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são josé do seridó/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são miguel/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Lima, n° 110, Centro, São Miguel/RN - CEP: 59920-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são miguel do gostoso/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Praça Bom Jesus Navegantes, n° 30, Centro, Touros/RN - CEP: 59584-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são paulo do potengi/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são pedro/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são rafael/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua Dr. Luiz Carlos, n° 280, Centro, Assú/RN - CEP: 59650-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são tomé/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua General João Varela, n° 230, Centro, São Paulo do Potengi/RN - CEP: 59460-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "são vicente/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Rua Vinte e Oito de Dezembro, n° 12, Centro, Currais Novos/RN - CEP: 59380-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "senador elói de souza/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Doutor Pedro Matos, n° 70, Centro, Macaíba/RN - CEP: 59280-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "senador georgino avelino/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serra de são bento/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Assis Chateaubriand, n° 204, Centro, Nova Cruz/RN - CEP: 59215-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serra do mel/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serra negra do norte/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serrinha/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "serrinha dos pintos/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Doutor Almino, n° 260, Centro, Martins/RN - CEP: 59800-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "severiano melo/rn": {
+        "subsecao": "Apodi/RN",
+        "endereco_inss": "Rua Governador Dix-Sept Rosado, n° 102, Centro, Apodi/RN - CEP: 59700-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "sítio novo/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "taboleiro grande/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Avenida Getúlio Vargas, n° 1424, Centro, Pau dos Ferros/RN - CEP: 59900-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "taipu/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Rua Heráclito Vilar, n° 250, Centro, Ceará-Mirim/RN - CEP: 59570-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "tangará/rn": {
+        "subsecao": "Santa Cruz/RN",
+        "endereco_inss": "Rua Doutor Pedro Medeiros, n° 210, Centro, Santa Cruz/RN - CEP: 59200-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "tenente ananias/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua José Marcelino, n° 275, Centro, Alexandria/RN - CEP: 59965-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "tenente laurentino cruz/rn": {
+        "subsecao": "Currais Novos/RN",
+        "endereco_inss": "Praça João Pedro, n° 33, Centro, Jucurutu/RN - CEP: 59330-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "tibau do sul/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Coronel João Pessoa, n° 305, Centro, Goianinha/RN - CEP: 59173-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "timbaúba dos batistas/rn": {
+        "subsecao": "Caicó/RN",
+        "endereco_inss": "Rua Renato Dantas, n° 269, Centro, Caicó/RN - CEP: 59300-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "touros/rn": {
+        "subsecao": "Natal/RN",
+        "endereco_inss": "Praça Bom Jesus Navegantes, n° 30, Centro, Touros/RN - CEP: 59584-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "triunfo potiguar/rn": {
+        "subsecao": "Assú/RN",
+        "endereco_inss": "Rua 10 de Janeiro, n° 12, Centro, Caraúbas/RN - CEP: 59780-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "umarizal/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Fernandes, n° s/n, Centro, Umarizal/RN - CEP: 59865-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "upanema/rn": {
+        "subsecao": "Mossoró/RN",
+        "endereco_inss": "Rua Doutor João Marcelino, n° 1000, Santo Antônio, Mossoró/RN - CEP: 59616-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "várzea/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Dr. José Alberto da Cruz, n° s/n, Centro, Santo Antônio/RN - CEP: 59255-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "venha-ver/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Coronel João Lima, n° 110, Centro, São Miguel/RN - CEP: 59920-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "vera cruz/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua Doutor Severino Rocha, n° s/n, Centro, Monte Alegre/RN - CEP: 59182-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "viçosa/rn": {
+        "subsecao": "Pau dos Ferros/RN",
+        "endereco_inss": "Rua Doutor Almino, n° 260, Centro, Martins/RN - CEP: 59800-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
+    },
+    "vila flor/rn": {
+        "subsecao": "Goianinha/RN",
+        "endereco_inss": "Rua João do Amor Divino, n° 198, Centro, Canguaretama/RN - CEP: 59190-000",
+        "oab_advogado": "24770-A",
+        "uf_oab": "RN"
     }
 }

@@ -574,7 +574,7 @@ async function enviarDadosInterno() {
         estado_civil_representante: possuiRep && document.getElementById('estadoCivilRepresentante') ? document.getElementById('estadoCivilRepresentante').value : "",
 
         endereco_completo: enderecoMontado,
-        endereco_inss: enderecoInssMontado, 
+        endereco_inss: document.getElementById('enderecoInss') ? document.getElementById('enderecoInss').value : "", 
         rua: rua, numero: numero, bairro: bairro, cidade: cidade, uf: uf, cep: cep,
 
         diagnostico_cid: document.getElementById('diagnosticoCid') ? document.getElementById('diagnosticoCid').value : "",
@@ -689,9 +689,8 @@ async function enviarDadosInterno() {
         tese_seguro_desemprego: document.getElementById('chkSeguroDesemprego') ? document.getElementById('chkSeguroDesemprego').checked : false,
 
         // Mandado de Segurança - Beneficio Cessado
-        nome_beneficio: (document.getElementById('nomeBeneficioDemora') && document.getElementById('nomeBeneficioDemora').value) ? document.getElementById('nomeBeneficioDemora').value : (document.getElementById('nomeBeneficioBio') && document.getElementById('nomeBeneficioBio').value) ? document.getElementById('nomeBeneficioBio').value : (document.getElementById('nomeBeneficio') ? document.getElementById('nomeBeneficio').value : ""),
-        data_inicio_beneficio: (document.getElementById('dataInicioBeneficioBio') && document.getElementById('dataInicioBeneficioBio').value) ? document.getElementById('dataInicioBeneficioBio').value : (document.getElementById('dataInicioBeneficio') ? document.getElementById('dataInicioBeneficio').value : ""),
-        data_protocolo_prorrogacao: document.getElementById('dataProtocoloProrrogacao') ? document.getElementById('dataProtocoloProrrogacao').value : "",
+        nome_beneficio: (document.getElementById('nomeBeneficioApelacao') && document.getElementById('nomeBeneficioApelacao').value) ? document.getElementById('nomeBeneficioApelacao').value : (document.getElementById('nomeBeneficioAntResMed') && document.getElementById('nomeBeneficioAntResMed').value) ? document.getElementById('nomeBeneficioAntResMed').value : (document.getElementById('nomeBeneficioAntRes') && document.getElementById('nomeBeneficioAntRes').value) ? document.getElementById('nomeBeneficioAntRes').value : (document.getElementById('nomeBeneficioAntPericSocial') && document.getElementById('nomeBeneficioAntPericSocial').value) ? document.getElementById('nomeBeneficioAntPericSocial').value : (document.getElementById('nomeBeneficioAntPericia') && document.getElementById('nomeBeneficioAntPericia').value) ? document.getElementById('nomeBeneficioAntPericia').value : (document.getElementById('nomeBeneficioAntSocial') && document.getElementById('nomeBeneficioAntSocial').value) ? document.getElementById('nomeBeneficioAntSocial').value : (document.getElementById('nomeBeneficioDemora') && document.getElementById('nomeBeneficioDemora').value) ? document.getElementById('nomeBeneficioDemora').value : (document.getElementById('nomeBeneficioBio') && document.getElementById('nomeBeneficioBio').value) ? document.getElementById('nomeBeneficioBio').value : (document.getElementById('nomeBeneficio') ? document.getElementById('nomeBeneficio').value : ""),
+        data_inicio_beneficio: (document.getElementById('dataInicioBeneficioBio') && document.getElementById('dataInicioBeneficioBio').value) ? document.getElementById('dataInicioBeneficioBio').value : (document.getElementById('dataInicioBeneficio') ? document.getElementById('dataInicioBeneficio').value : ""),        data_protocolo_prorrogacao: document.getElementById('dataProtocoloProrrogacao') ? document.getElementById('dataProtocoloProrrogacao').value : "",
         numero_protocolo: (document.getElementById('numeroProtocoloAntResMed') && document.getElementById('numeroProtocoloAntResMed').value) ? document.getElementById('numeroProtocoloAntResMed').value : (document.getElementById('numeroProtocoloAntRes') && document.getElementById('numeroProtocoloAntRes').value) ? document.getElementById('numeroProtocoloAntRes').value : (document.getElementById('numeroProtocoloAntPericSocial') && document.getElementById('numeroProtocoloAntPericSocial').value) ? document.getElementById('numeroProtocoloAntPericSocial').value : (document.getElementById('numeroProtocoloAntPericia') && document.getElementById('numeroProtocoloAntPericia').value) ? document.getElementById('numeroProtocoloAntPericia').value : (document.getElementById('numeroProtocoloAntSocial') && document.getElementById('numeroProtocoloAntSocial').value) ? document.getElementById('numeroProtocoloAntSocial').value : (document.getElementById('numeroProtocolo') ? document.getElementById('numeroProtocolo').value : ""),
         data_requerimento: (document.getElementById('dataRequerimentoAntRes') && document.getElementById('dataRequerimentoAntRes').value) ? document.getElementById('dataRequerimentoAntRes').value :(document.getElementById('dataRequerimentoAntPericSocial') && document.getElementById('dataRequerimentoAntPericSocial').value) ? document.getElementById('dataRequerimentoAntPericSocial').value : (document.getElementById('dataRequerimentoAntPericia') && document.getElementById('dataRequerimentoAntPericia').value) ? document.getElementById('dataRequerimentoAntPericia').value : (document.getElementById('dataRequerimentoAntSocial') && document.getElementById('dataRequerimentoAntSocial').value) ? document.getElementById('dataRequerimentoAntSocial').value : (document.getElementById('dataRequerimentoDemora') && document.getElementById('dataRequerimentoDemora').value) ? document.getElementById('dataRequerimentoDemora').value : (document.getElementById('dataRequerimento') ? document.getElementById('dataRequerimento').value : ""),
         data_comunicacao_decisao: document.getElementById('dataComunicacaoDecisao') ? document.getElementById('dataComunicacaoDecisao').value : "",
@@ -704,9 +703,7 @@ async function enviarDadosInterno() {
         data_suspensao_beneficio: document.getElementById('dataSuspensaoBeneficio') ? document.getElementById('dataSuspensaoBeneficio').value : "",
         data_regularizacao_biometria: document.getElementById('dataRegularizacaoBiometria') ? document.getElementById('dataRegularizacaoBiometria').value : "",
 
-        data_avaliacao_social: document.getElementById('dataAvaliacaoSocial') ? document.getElementById('dataAvaliacaoSocial').value : "",
-        nome_beneficio: (document.getElementById('nomeBeneficioAntResMed') && document.getElementById('nomeBeneficioAntResMed').value) ? document.getElementById('nomeBeneficioAntResMed').value : (document.getElementById('nomeBeneficioAntRes') && document.getElementById('nomeBeneficioAntRes').value) ? document.getElementById('nomeBeneficioAntRes').value : (document.getElementById('nomeBeneficioAntPericSocial') && document.getElementById('nomeBeneficioAntPericSocial').value) ? document.getElementById('nomeBeneficioAntPericSocial').value : (document.getElementById('nomeBeneficioAntPericia') && document.getElementById('nomeBeneficioAntPericia').value) ? document.getElementById('nomeBeneficioAntPericia').value : (document.getElementById('nomeBeneficioAntSocial') && document.getElementById('nomeBeneficioAntSocial').value) ? document.getElementById('nomeBeneficioAntSocial').value : (document.getElementById('nomeBeneficioBio') && document.getElementById('nomeBeneficioBio').value) ? document.getElementById('nomeBeneficioBio').value : (document.getElementById('nomeBeneficioDemora') && document.getElementById('nomeBeneficioDemora').value) ? document.getElementById('nomeBeneficioDemora').value : (document.getElementById('nomeBeneficio') ? document.getElementById('nomeBeneficio').value : ""),
-        numero_divisao_pericia: document.getElementById('numeroDivisaoPericia') ? document.getElementById('numeroDivisaoPericia').value : "",
+        data_avaliacao_social: document.getElementById('dataAvaliacaoSocial') ? document.getElementById('dataAvaliacaoSocial').value : "",        numero_divisao_pericia: document.getElementById('numeroDivisaoPericia') ? document.getElementById('numeroDivisaoPericia').value : "",
         cidade_divisao_pericia: document.getElementById('cidadeDivisaoPericia') ? document.getElementById('cidadeDivisaoPericia').value : "",
         uf_divisao_pericia: document.getElementById('ufDivisaoPericia') ? document.getElementById('ufDivisaoPericia').value : "",
         endereco_divisao_pericia: document.getElementById('enderecoDivisaoPericia') ? document.getElementById('enderecoDivisaoPericia').value : "",
@@ -1536,7 +1533,7 @@ function preencherJurisdicaoManual() {
 
     let valorDigitado = inputSubsecao.value.trim().toLowerCase();
     if (!valorDigitado) {
-        alert("⚠️ Digite o município e o estado no campo de Subseção antes de preencher (Ex: São Gonçalo/RJ ou Manaus/AM).");
+        alert("Digite o município e o estado no campo de Subseção antes de preencher (Ex: São Gonçalo/RJ ou Manaus/AM).");
         inputSubsecao.focus();
         return;
     }
@@ -1581,6 +1578,90 @@ function preencherJurisdicaoManual() {
         inputSubsecao.style.borderColor = "var(--success)";
         setTimeout(() => { inputSubsecao.style.borderColor = ""; }, 1500);
     } else {
-        alert("ℹ️ Município não encontrado na base de dados automática. Você pode preencher os campos manualmente sem problemas!");
+        alert("Município não encontrado. Você pode preencher os campos manualmente.");
     }
+}
+
+function abrirSubMenuCivil() {
+    mostrarTela('telaSubMenuCivil');
+}
+
+const categoriasCivil = {
+    
+    alimentos: {
+        titulo: 'Alimentos',
+        subtitulo: 'Selecione o tipo de ação de alimentos',
+        itens: [
+            { label: 'Ação de Alimentos - 40 SM', tipo: 'civil_alimentos_40_sm' },
+            { label: 'Guarda Compartilhada e Alimentos Provisórios - 40 SM', tipo: 'civil_guarda_compartilhada_alimentos_provisorios_40_sm' },
+            { label: 'Guarda Unilateral e Alimentos Provisórios - 30 SM', tipo: 'civil_guarda_unilateral_alimentos_provisorios_30_sm' },
+        ]
+    },
+    bancarios: {
+        titulo: 'Bancários',
+        subtitulo: 'Selecione o tipo de ação bancária',
+        itens: [
+            { label: 'Empréstimo Pessoal Indevido não Consignado', tipo: 'civil_emprestimo_pessoal_indevido_nao_consignado' },
+            { label: 'Nulidade Cartão de Crédito Consignado RMC', tipo: 'civil_nulidade_cartao_credito_rmc' },
+            { label: 'Restituição e Danos Morais Consignado Não Contratado', tipo: 'civil_restituicao_danos_morais_consignado_nao_contratado' },
+            { label: 'Restituição e Danos Morais Golpe do Falso Advogado', tipo: 'civil_restituicao_danos_morais_golpe_falso_advogado' },
+        ]
+    },
+    cobrancas: {
+        titulo: 'Cobranças',
+        subtitulo: 'Selecione o tipo de ação',
+        itens: [
+            { label: 'Ação de Rescisão Contratual Dois Advogados', tipo: 'civil_rescisao_contratual_dois_advogados' },
+            { label: 'Ação de Rescisão Contratual', tipo: 'civil_rescisao_contratual' },
+            { label: 'Cobrança BPC', tipo: 'civil_cobranca_bpc' },
+            { label: 'Execução - Salário Maternidade', tipo: 'civil_execucao_salario_maternidade' },
+        ]
+    },
+    curatela_guarda: {
+        titulo: 'Curatela / Guarda',
+        subtitulo: 'Selecione o tipo de ação',
+        itens: [
+            { label: 'Ação de Curatela Interdição', tipo: 'civil_curatela_interdicao' },
+            { label: 'Ação de Guarda Unilateral', tipo: 'civil_guarda_unilateral' },
+            { label: 'Ação de Guarda Compartilhada', tipo: 'civil_guarda_compartilhada' },
+        ]
+    },
+    divorcio: {
+        titulo: 'Divórcio',
+        subtitulo: 'Selecione o tipo de divórcio',
+        itens: [
+            { label: 'Divórcio Partilha de Bens e Alimentos Provisórios', tipo: 'civil_divorcio_partilha_alimentos' },
+            { label: 'Divórcio Litigioso', tipo: 'civil_divorcio_litigioso' },
+            { label: 'Divórcio Partilha de Bens', tipo: 'civil_divorcio_partilha' },
+        ]
+    },
+    trabalhistas: {
+        titulo: 'Trabalhistas',
+        subtitulo: 'Selecione o tipo de ação',
+        itens: [
+            { label: 'Reclamação Verbas Rescisorias', tipo: 'civil_reclamacao_verbas_rescisorias' },
+            { label: 'Reconhecimento de Vínculo e Verbas Rescisorias', tipo: 'civil_reconhecimento_vinculo_verbas_rescisorias' },
+            { label: 'Rescisão Indireta', tipo: 'civil_rescisao_indireta' },
+        ]
+    },
+};
+
+function abrirSubMenuCivilCategoria(categoria) {
+    const cat = categoriasCivil[categoria];
+    document.getElementById('tituloCategoríaCivil').innerText = cat.titulo;
+    document.getElementById('subtituloCategoríaCivil').innerText = cat.subtitulo;
+    const lista = document.getElementById('listaCategoríaCivil');
+    if (cat.itens.length === 0) {
+        lista.innerHTML = '<p style="text-align:center;color:var(--text-secondary)">Em breve</p>';
+    } else {
+        lista.innerHTML = cat.itens.map(i =>
+            `<div class="menu-card" onclick="abrirFormularioCivil('${i.tipo}')"><h3>${i.label}</h3></div>`
+        ).join('');
+    }
+    mostrarTela('telaSubMenuCivilCategoria');
+}
+
+function abrirFormularioCivil(tipo) {
+    // Redireciona para a nova tela civil passando a categoria escolhida na URL
+    window.location.href = `index_civil.html?tipo=${tipo}`;
 }

@@ -65,6 +65,10 @@ def gerar_documento(caminho_template, caminho_saida, dados_formulario):
     dados_formulario['lista_img_laudo_ms'] = processar_lista_imagens(doc, dados_formulario.get('lista_img_laudo_ms', []), arquivos_temp)
     dados_formulario['lista_img_meu_inss'] = processar_lista_imagens(doc, dados_formulario.get('lista_img_meu_inss', []), arquivos_temp)
 
+    for chave, valor in list(dados_formulario.items()):
+        if isinstance(valor, list) and any(isinstance(item, str) and item.startswith('data:image') for item in valor):
+            dados_formulario[chave] = processar_lista_imagens(doc, valor, arquivos_temp)
+            
     lista_anexos_medicos = []
     if 'anexos_medicos_dinamicos' in dados_formulario and isinstance(dados_formulario['anexos_medicos_dinamicos'], list):
         for item in dados_formulario['anexos_medicos_dinamicos']:

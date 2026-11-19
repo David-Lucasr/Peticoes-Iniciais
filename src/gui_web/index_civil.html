@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Banco de Petições — Civil</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===================== FORMULÁRIO CIVIL ===================== -->
+    <div id="telaFormularioCivil" class="step-screen active">
+
+        <div class="header-container">
+            <button class="btn-cancelar" onclick="voltarSubMenuCivil()">
+                ← Voltar
+            </button>
+            <h1 id="tituloFormularioCivil">Formulário Civil</h1>
+        </div>
+
+        <div id="painelTesesCivil" class="section-container modulo-universal section-plain" style="display: none;">
+            <div><h3>Teses e Pedidos Específicos</h3></div>
+            <div class="tese-grupo">
+                <div class="teses-grid" id="gridTesesCivil"></div>
+            </div>
+        </div>
+
+        <div id="blocosTesesCivil"></div>
+        <!-- ======================================================== -->
+
+        <div id="painelDadosCivil" class="section-container modulo-universal section-destaque" style="display: none;">
+            <div id="campoDinamicoCivil"></div>
+        </div>
+        
+        <div class="section-container modulo-universal">
+            <h3>Dados do Processo</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Comarca:</label>
+                    <div style="display: flex; gap: 8px; align-items: center;">
+                        <input type="text" id="subsecao" placeholder="Ex: CRATEÚS/CE" style="flex: 1;">
+                        <button type="button" class="btn-secundario" onclick="preencherJurisdicaoManual()" style="padding: 10px 14px; white-space: nowrap; cursor: pointer;">Preencher</button>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Valor da Causa:</label>
+                    <input type="text" id="valorCausa" placeholder="Ex: 15.470,00">
+                    <span id="textoValorExtenso"></span>
+                </div>
+                <div class="form-group"><label>Número da OAB:</label><input type="text" id="oabAdvogado" placeholder="Ex: 32.185"></div>
+                <div class="form-group"><label>UF da OAB:</label><input type="text" id="ufOab" placeholder="Ex: CE" maxlength="2"></div>
+            </div>
+        </div>
+
+        <div class="section-container modulo-universal barra-acoes">
+            <div class="barra-acoes__arquivo">
+                <button onclick="selecionarPdf()" class="btn-secundario">Anexar PA (PDF)</button>
+                <span id="label_pdf">Nenhum PDF selecionado</span>
+            </div>
+
+            <div class="barra-acoes__botoes" style="flex: 1;">
+                <button class="btn-primary btn-danger" onclick="limparDados()">Limpar Formulário</button>
+                <button class="btn-primary" onclick="enviarDados()">Gerar Petição</button>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="modalConfirmacao" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <h3>Limpar Dados</h3>
+            <p>Tem certeza que deseja apagar tudo o que foi preenchido?</p>
+            <div class="modal-buttons">
+                <button class="btn-cancelar" onclick="fecharModalLimpar()">Cancelar</button>
+                <button class="btn-primary btn-danger" onclick="executarLimpeza()">Sim, limpar tudo</button>
+            </div>
+        </div>
+    </div>
+
+<script src="municipios.js"></script>
+
+<script>
+// =========================================================
+// CATEGORIAS E TIPOS DE AÇÃO CIVIL
+// =========================================================
+let tipoCivilAtivo = '';
+let pastaCivilAtual = '';
+
+// Ler tipo da URL ao carregar
+window.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const tipo = params.get('tipo');
+    if (tipo) abrirFormularioCivil(tipo);
+});
+
+// =========================================================
+// NAVEGAÇÃO
+// =========================================================
+function mostrarTela(id) {
+    document.querySelectorAll('.step-screen').forEach(t => t.style.display = 'none');
+    document.getElementById(id).style.display = 'block';
+    window.scrollTo(0, 0);
+}
+
+function abrirFormularioCivil(tipo) {
+    tipoCivilAtivo = tipo;
+    document.getElementById('tituloFormularioCivil').innerText = tipo.replace('civil_', '').replace(/_/g, ' ');
+    carregarCamposDinamicosCivil(tipo);
+}
+
+function voltarSubMenuCivil() {
+    window.location.href = 'index.html';
+}
+
+function alternarCamposOcultos(idCheckbox) {
+    const divDependentes = document.getElementById('dependentes_' + idCheckbox);
+    const checkbox = document.getElementById(idCheckbox);
+    if (divDependentes && checkbox) {
+        divDependentes.style.display = checkbox.checked ? 'grid' : 'none';
+    }
+}
+
+// =========================================================
+// CAMPOS DINÂMICOS POR TIPO
+// =========================================================
+// Função auxiliar para desenhar o HTML de um campo (usado nos campos base e nas teses)
+function gerarHtmlCampoCivil(campo) {
+    if (campo.type === 'titulo') {
+        return `
+            <div class="full-width" style="margin-top: 30px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px;">
+                <div style="width: 4px; height: 24px; background-color: var(--gold); border-radius: 4px;"></div>
+                <h4 style="margin: 0; color: var(--text-primary); font-size: 1.1rem; font-weight: 600;">${campo.label}</h4>
+            </div>
+        `;
+    }
+
+    let classeCol = campo.col ? campo.col : ''; // Mudou de const para let
+    let htmlElemento = '';
+    const placeholderTexto = campo.placeholder ? campo.placeholder : '';
+
+    if (campo.type === 'imagem') {
+        htmlElemento = `
+            <div onclick="selecionarCaixaCivil('${campo.id}')" id="caixa_${campo.id}" class="image-box">
+                <strong>${campo.label}</strong>
+                <span class="hint-text">${placeholderTexto || 'Clique aqui e cole (Ctrl+V)'}</span>
+                <div id="galeria_${campo.id}" class="gallery-container"></div>
+            </div>`;
+            
+    // ==========================================
+    // CHECKBOX COM SUPORTE A CAMPOS OCULTOS
+    // ==========================================
+    } else if (campo.type === 'checkbox') {
+        let htmlCheckbox = `
+            <div class="toggle-container" style="margin: 0; padding: 10px 14px; height: 100%;">
+                <span style="font-size: 0.82rem;">${campo.label}</span>
+                <label class="switch">
+                    <input type="checkbox" id="${campo.id}" onchange="alternarCamposOcultos('${campo.id}')">
+                    <span class="slider"></span>
+                </label>
+            </div>`;
+            
+        // Se este checkbox tiver "filhos", desenha o bloco escondido debaixo dele
+        if (campo.camposOcultos && campo.camposOcultos.length > 0) {
+            let htmlFilhos = `<div id="dependentes_${campo.id}" class="form-grid" style="display: none; padding: 15px; margin-top: 10px; background: var(--surface-2); border-radius: 8px; border: 1px solid var(--border); gap: 15px;">`;
+            
+            campo.camposOcultos.forEach(filho => {
+                htmlFilhos += gerarHtmlCampoCivil(filho); // O gerador chama a si mesmo!
+            });
+            htmlFilhos += `</div>`;
+            
+            htmlElemento = htmlCheckbox + htmlFilhos;
+            classeCol = 'full-width'; // Força a ocupar a linha toda para o bloco não ficar espremido
+        } else {
+            htmlElemento = htmlCheckbox;
+        }
+            
+    } else if (campo.type === 'textarea') {
+        htmlElemento = `<label>${campo.label}</label><textarea id="${campo.id}" rows="3" placeholder="${placeholderTexto}"></textarea>`;
+    } else if (campo.type === 'select') {
+        let opcoesHtml = '<option value="">Selecione...</option>';
+        (campo.options || []).forEach(opcao => { opcoesHtml += `<option value="${opcao}">${opcao}</option>`; });
+        htmlElemento = `<label>${campo.label}</label><select id="${campo.id}">${opcoesHtml}</select>`;
+    } else if (campo.type === 'jurisdicao') {
+        htmlElemento = `
+            <label>${campo.label}</label>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <input type="text" id="${campo.id}" placeholder="${placeholderTexto}" style="flex: 1;">
+                <button type="button" class="btn-secundario" onclick="preencherJurisdicaoManual()" title="Autocompletar com base no município" style="padding: 10px 14px; white-space: nowrap; cursor: pointer;">Preencher</button>
+            </div>
+        `;
+        
+    } else {
+        const classeMascara = campo.mask ? `mascara-${campo.mask}` : '';
+        const maxLen = campo.mask === 'data' ? 'maxlength="10"' : (campo.mask === 'cpf' ? 'maxlength="14"' : (campo.mask === 'cep' ? 'maxlength="9"' : ''));
+        htmlElemento = `<label>${campo.label}</label><input type="text" id="${campo.id}" placeholder="${placeholderTexto}" class="${classeMascara}" ${maxLen}>`;
+    }
+    return `<div class="form-group ${classeCol}">${htmlElemento}</div>`;
+}
+
+// Função para mostrar/esconder o bloco da Tese
+function alternarTeseCivil(idTese) {
+    const chk = document.getElementById(idTese);
+    const bloco = document.getElementById('bloco_' + idTese);
+    if (bloco) bloco.style.display = chk.checked ? 'block' : 'none';
+}
+
+function carregarCamposDinamicosCivil(tipo) {
+    const config = configCamposCivil[tipo];
+    
+    const painelTeses = document.getElementById('painelTesesCivil');
+    const gridTeses = document.getElementById('gridTesesCivil');
+    const blocosTeses = document.getElementById('blocosTesesCivil');
+    
+    const painelDados = document.getElementById('painelDadosCivil');
+    const containerCampos = document.getElementById('campoDinamicoCivil');
+    
+    gridTeses.innerHTML = '';
+    blocosTeses.innerHTML = '';
+    containerCampos.innerHTML = '';
+    
+    if (!config) {
+        painelTeses.style.display = 'none';
+        painelDados.style.display = 'none';
+        return;
+    }
+
+    const camposBase = config.campos || [];
+    const teses = config.teses || [];
+
+    // Traz o painel de Teses
+    if (teses.length > 0) {
+        painelTeses.style.display = 'block';
+        teses.forEach(tese => {
+            gridTeses.innerHTML += `
+                <label class="tese-card">
+                    <input type="checkbox" id="${tese.id}" onchange="alternarTeseCivil('${tese.id}')">
+                    <div class="tese-content"><span class="custom-checkbox"></span><span class="tese-text">${tese.label}</span></div>
+                </label>`;
+            
+            let htmlCamposTese = '<div class="form-grid">';
+            tese.campos.forEach(campo => { htmlCamposTese += gerarHtmlCampoCivil(campo); });
+            htmlCamposTese += '</div>';
+
+            blocosTeses.innerHTML += `
+                <div id="bloco_${tese.id}" class="section-container modulo-universal section-destaque" style="display: none; --accent: var(--info);">
+                    <h3>Dados: ${tese.label}</h3>
+                    ${htmlCamposTese}
+                </div>`;
+        });
+    } else {
+        painelTeses.style.display = 'none';
+    }
+
+    // Traz o painel Principal
+    if (camposBase.length > 0) {
+        painelDados.style.display = 'block';
+        let htmlCamposBase = '<div class="form-grid">';
+        camposBase.forEach(campo => { htmlCamposBase += gerarHtmlCampoCivil(campo); });
+        htmlCamposBase += '</div>';
+        containerCampos.innerHTML = htmlCamposBase;
+    } else {
+        painelDados.style.display = 'none';
+    }
+
+    // Reativa as máscaras em tudo gerado
+    document.querySelectorAll('.mascara-moeda').forEach(el => el.addEventListener('input', mascararMoeda));
+    document.querySelectorAll('.mascara-data').forEach(el => el.addEventListener('input', mascararData));
+
+    document.querySelectorAll('.mascara-cpf').forEach(el => {
+        el.addEventListener('input', mascararCPF);
+        el.addEventListener('input', verificarCampoCPF);
+    });
+
+    document.querySelectorAll('.mascara-cep').forEach(el => {
+        el.addEventListener('input', mascararCEP);
+    });
+}
+
+// Para coletar os dados no momento do envio (substitua a captura inteligente no seu enviarDados()):
+function capturarPayloadDinamico(payload) {
+    const config = configCamposCivil[tipoCivilAtivo];
+    if (!config) return;
+
+    // 1. FUNÇÃO INTERNA CORRIGIDA (O checkbox fica aqui dentro)
+    const extrairValor = (campo) => {
+        if (campo.type === 'imagem') return (imagensCivil[campo.id] || []).map(img => img.base64);
+        
+        const el = document.getElementById(campo.id);
+        if (!el) return '';
+        
+        if (campo.type === 'checkbox') return el.checked; 
+        
+        return el.value;
+    };
+
+    // 2. COLETA DOS CAMPOS PRINCIPAIS (Ignorando os títulos separadores)
+    (config.campos || []).forEach(campo => { 
+        if (campo.type !== 'titulo') {
+            payload[campo.id] = extrairValor(campo); 
+            
+            // NOVO: Se for um checkbox marcado, coleta também as informações que estavam escondidas debaixo dele!
+            if (campo.type === 'checkbox' && campo.camposOcultos && payload[campo.id] === true) {
+                campo.camposOcultos.forEach(filho => {
+                    if (filho.type !== 'titulo') {
+                        payload[filho.id] = extrairValor(filho);
+                    }
+                });
+            }
+        }
+    });
+
+    // 3. COLETA DAS TESES E SEUS CAMPOS (Ignorando os títulos separadores)
+    (config.teses || []).forEach(tese => {
+        const chkTese = document.getElementById(tese.id);
+        payload[tese.id] = chkTese ? chkTese.checked : false; 
+        
+        if (chkTese && chkTese.checked) {
+            tese.campos.forEach(campo => { 
+                if (campo.type !== 'titulo') {
+                    payload[campo.id] = extrairValor(campo); 
+                }
+            });
+        }
+    });
+}
+
+// =========================================================
+// REPRESENTANTE
+// =========================================================
+function alternarRepresentante() {
+    const chk = document.getElementById('temRepresentante');
+    document.getElementById('grupoRepresentante').style.display = chk.checked ? 'grid' : 'none';
+}
+
+// =========================================================
+// RG NOVO
+// =========================================================
+function sincronizarRgCpf(sufixo) {
+    const chk = document.getElementById('rgNovo' + (sufixo === 'Cliente' ? 'Cliente' : 'Rep'));
+    const campo = document.getElementById('rg' + sufixo);
+    if (chk.checked) {
+        const cpf = document.getElementById('cpf' + sufixo).value;
+        campo.value = cpf;
+        campo.readOnly = true;
+    } else {
+        campo.value = '';
+        campo.readOnly = false;
+    }
+}
+
+// =========================================================
+// MÁSCARAS E VALIDAÇÕES (CPF, CEP, VALOR DA CAUSA, SUBSEÇÃO)
+// =========================================================
+
+// --- 1. VALOR DA CAUSA (Máscara e Extenso) ---
+function valorParaExtenso(valorFormatado) {
+    if (!valorFormatado || valorFormatado === "R$ 0,00") return "";
+    let num = valorFormatado.replace("R$ ", "").replace(/\./g, "").replace(",", ".");
+    let valorFloat = parseFloat(num);
+    if (isNaN(valorFloat) || valorFloat === 0) return "";
+
+    const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+    const especiais = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+    const dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+    const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+    function descreverBloco(n) {
+        if (n === 100) return "cem";
+        let c = Math.floor(n / 100);
+        let d = Math.floor((n % 100) / 10);
+        let u = n % 10;
+        let res = [];
+        if (c > 0) res.push(centenas[c]);
+        if (d === 1) res.push(especiais[u]);
+        else {
+            if (d > 1) res.push(dezenas[d]);
+            if (u > 0) res.push(unidades[u]);
+        }
+        return res.join(" e ");
+    }
+
+    let reais = Math.floor(valorFloat);
+    let centavos = Math.round((valorFloat - reais) * 100);
+    
+    let extensoReais = "";
+    if (reais > 0) {
+        let milhoes = Math.floor(reais / 1000000);
+        let milhares = Math.floor((reais % 1000000) / 1000);
+        let resto = reais % 1000;
+        let partes = [];
+        if (milhoes > 0) partes.push(descreverBloco(milhoes) + (milhoes === 1 ? " milhão" : " milhões"));
+        if (milhares > 0) partes.push((milhares === 1 ? "um mil" : descreverBloco(milhares) + " mil"));
+        if (resto > 0) partes.push(descreverBloco(resto));
+        extensoReais = partes.join(" e ");
+        if (reais === 1) extensoReais += " real";
+        else if (reais % 1000000 === 0) extensoReais += " de reais";
+        else extensoReais += " reais";
+    }
+
+    let extensoCentavos = centavos > 0 ? descreverBloco(centavos) + (centavos === 1 ? " centavo" : " centavos") : "";
+    return extensoReais && extensoCentavos ? extensoReais + " e " + extensoCentavos : extensoReais || extensoCentavos;
+}
+
+function mascararMoeda(evento) {
+    let valor = evento.target.value.replace(/\D/g, ""); 
+    if (valor === "") {
+        evento.target.value = "";
+        // Só limpa o extenso se quem estiver sendo apagado for o Valor da Causa
+        if (evento.target.id === 'valorCausa' && document.getElementById('textoValorExtenso')) {
+            document.getElementById('textoValorExtenso').innerText = "";
+        }
+        return;
+    }
+    valor = (parseInt(valor, 10) / 100).toFixed(2).replace(".", ",");
+    valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+    
+    let valorFinal = "R$ " + valor;
+    evento.target.value = valorFinal;
+
+    // Só escreve por extenso se o campo digitado for o Valor da Causa
+    if (evento.target.id === 'valorCausa' && document.getElementById('textoValorExtenso')) {
+        document.getElementById('textoValorExtenso').innerText = valorParaExtenso(valorFinal);
+    }
+}
+
+if (document.getElementById('valorCausa')) document.getElementById('valorCausa').addEventListener('input', mascararMoeda);
+
+function mascararData(evento) {
+    let v = evento.target.value.replace(/\D/g, "");
+    v = v.replace(/^(\d{2})(\d)/, "$1/$2");
+    v = v.replace(/^(\d{2})\/(\d{2})(\d)/, "$1/$2/$3");
+    evento.target.value = v;
+}
+
+// --- 2. CPF DO CLIENTE E REPRESENTANTE ---
+function mascararCPF(evento) {
+    let v = evento.target.value.replace(/\D/g, "");
+    v = v.replace(/(\d{3})(\d)/, "$1.$2");
+    v = v.replace(/(\d{3})(\d)/, "$1.$2");
+    v = v.replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+    evento.target.value = v;
+
+    if (evento.target.id === 'cpfCliente' && typeof sincronizarRgCpf === 'function') sincronizarRgCpf('Cliente');
+    if (evento.target.id === 'cpfRepresentante' && typeof sincronizarRgCpf === 'function') sincronizarRgCpf('Representante');
+}
+
+function calcularValidadeCPF(cpf) {
+    cpf = cpf.replace(/[^\d]+/g, '');
+    if (cpf === '' || cpf.length !== 11 || /^(\d)\1{10}$/.test(cpf)) return false;
+    let add = 0;
+    for (let i = 0; i < 9; i++) add += parseInt(cpf.charAt(i)) * (10 - i);
+    let rev = 11 - (add % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    if (rev !== parseInt(cpf.charAt(9))) return false;
+    add = 0;
+    for (let i = 0; i < 10; i++) add += parseInt(cpf.charAt(i)) * (11 - i);
+    rev = 11 - (add % 11);
+    if (rev === 10 || rev === 11) rev = 0;
+    return rev === parseInt(cpf.charAt(10));
+}
+
+function verificarCampoCPF(evento) {
+    const input = evento.target;
+    const cpf = input.value;
+    if (cpf.length < 14) {
+        input.classList.remove('campo-valido', 'campo-invalido');
+        return;
+    }
+    input.classList.toggle('campo-valido', calcularValidadeCPF(cpf));
+    input.classList.toggle('campo-invalido', !calcularValidadeCPF(cpf));
+}
+
+['cpfCliente', 'cpfRepresentante'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) {
+        el.addEventListener('input', mascararCPF);
+        el.addEventListener('input', verificarCampoCPF);
+    }
+});
+
+// --- 3. CEP E PREENCHIMENTO DE ENDEREÇO ---
+function mascararCEP(evento) {
+    let v = evento.target.value.replace(/\D/g, ""); 
+    v = v.replace(/^(\d{5})(\d)/, "$1-$2"); 
+    evento.target.value = v;
+
+    if (evento.target.value.length === 9) {
+        // Extrai a palavra que vem depois de "cep" (ex: "cepReu" -> "Reu")
+        const idCampo = evento.target.id;
+        let sufixo = idCampo.replace('cep', ''); 
+        
+        buscarCEPApi(evento.target.value, sufixo);
+    } else {
+        evento.target.classList.remove('campo-valido', 'campo-invalido');
+    }
+}
+
+async function buscarCEPApi(cepFormatado, sufixo = '') {
+    // Agora o sistema junta 'cep' + 'Endereco' = 'cepEndereco'
+    const inputCep = document.getElementById('cep' + sufixo);
+    if (!inputCep) return; // Trava de segurança
+
+    const cepLimpo = cepFormatado.replace("-", ""); 
+    inputCep.classList.add('campo-buscando');
+
+    try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+        const dados = await resposta.json();
+        
+        inputCep.classList.remove('campo-buscando');
+
+        // Se o CEP for inválido, limpa os campos com o sufixo
+        if (dados.erro) {
+            inputCep.classList.add('campo-invalido');
+            if (document.getElementById('rua' + sufixo)) document.getElementById('rua' + sufixo).value = "";
+            if (document.getElementById('bairro' + sufixo)) document.getElementById('bairro' + sufixo).value = "";
+            if (document.getElementById('cidade' + sufixo)) document.getElementById('cidade' + sufixo).value = "";
+            if (document.getElementById('uf' + sufixo)) document.getElementById('uf' + sufixo).value = "";
+            return;
+        }
+
+        inputCep.classList.remove('campo-invalido');
+        inputCep.classList.add('campo-valido');
+        
+        // Preenche os campos dinâmicos acrescentando o sufixo
+        if (document.getElementById('rua' + sufixo)) document.getElementById('rua' + sufixo).value = dados.logradouro || "";
+        if (document.getElementById('bairro' + sufixo)) document.getElementById('bairro' + sufixo).value = dados.bairro || "";
+        if (document.getElementById('cidade' + sufixo)) document.getElementById('cidade' + sufixo).value = dados.localidade || "";
+        if (document.getElementById('uf' + sufixo)) document.getElementById('uf' + sufixo).value = dados.uf || "";
+        
+        // Move o cursor para o campo de número automaticamente (se ele existir)
+        if (document.getElementById('numero' + sufixo)) document.getElementById('numero' + sufixo).focus();
+
+    } catch (erro) {
+        inputCep.classList.remove('campo-buscando');
+        console.error("Erro na API ViaCEP:", erro);
+    }
+}
+if (document.getElementById('cep')) document.getElementById('cep').addEventListener('input', mascararCEP);
+
+// --- 4. PREENCHER SUBSEÇÃO E JURISDIÇÃO (Usa municipios.js) ---
+function preencherJurisdicaoManual() {
+    const inputSubsecao = document.getElementById('subsecao');
+    if (!inputSubsecao) return;
+
+    let valorDigitado = inputSubsecao.value.trim().toLowerCase();
+    if (!valorDigitado) {
+        alert("Digite o município e o estado no campo de Subseção antes de preencher (Ex: São Gonçalo/RJ).");
+        inputSubsecao.focus();
+        return;
+    }
+
+    if (typeof baseMunicipios === 'undefined') {
+        alert("Erro: A base de municípios não foi carregada. O arquivo municipios.js foi referenciado?");
+        return;
+    }
+
+    let info = baseMunicipios[valorDigitado];
+    if (!info && valorDigitado.includes('/')) {
+        let municipioApenas = valorDigitado.split('/')[0].trim();
+        let chaveEncontrada = Object.keys(baseMunicipios).find(k => k.startsWith(municipioApenas));
+        if (chaveEncontrada) info = baseMunicipios[chaveEncontrada];
+    }
+
+    if (info) {
+        // Preenche APENAS os campos que existirem na tela dinamicamente
+        if (document.getElementById('subsecao')) document.getElementById('subsecao').value = info.subsecao;
+        
+        // Na área civil, usa o endereço padrão do INSS (se o campo foi configurado) ou ignora
+        if (document.getElementById('enderecoInss')) document.getElementById('enderecoInss').value = info.endereco_inss;
+        
+        if (document.getElementById('oabAdvogado')) document.getElementById('oabAdvogado').value = info.oab_advogado;
+        
+        const inputUfOab = document.getElementById('ufOab');
+        if (inputUfOab) inputUfOab.value = info.uf_oab;
+
+        // Efeito visual na subseção se ela estiver na tela
+        if (inputSubsecao) {
+            inputSubsecao.style.borderColor = "var(--success)";
+            setTimeout(() => { inputSubsecao.style.borderColor = ""; }, 1500);
+        }
+    } else {
+        alert("Município não encontrado. Você pode preencher os campos manualmente.");
+    }
+}
+
+// =========================================================
+// CONFIGURAÇÃO DOS CAMPOS DINÂMICOS (ÁREA CIVIL)
+// =========================================================
+const configCamposCivil = {
+
+        // --- ALIMENTOS ---
+    'civil_alimentos_40_sm': {
+        campos: [
+            // Identificação dos Menores
+            { label: 'Dados dos Autores', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'classificacaoMenor1', label: 'Menor:', type: 'select', options: ['impúbere','púbere']},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'classificacaoMenor2', label: 'Menor:', type: 'select', options: ['impúbere','púbere']},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'classificacaoMenor3', label: 'Menor:', type: 'select', options: ['impúbere','púbere']},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'classificacaoMenor4', label: 'Menor:', type: 'select', options: ['impúbere','púbere']},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                ]
+            },
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            // Representante
+            { label: 'Dados do(a) Representante', type: 'titulo'},
+            { id: 'nomeRepresentante', label: 'Nome do(a) Representante:', type: 'text'},
+            { id: 'nacionalidadeRepresentante', label: 'Nacionalidade do(a) Representante:', type: 'text'},
+            { id: 'estadoCivilRepresentante', label: 'Estado Civil do(a) Representante:', type: 'text'},
+            { id: 'cpfRepresentante', label: 'CPF do(a) Representante:', type: 'text', mask: 'cpf'},
+            { id: 'rgRepresentante', label: 'RG do(a) Representante:', type: 'text'},
+            { id: 'profissaoRepresentante', label: 'Profissão do(a) Representante:', type: 'text'},
+            { id: 'rendaMensalRepresentante', label: 'Renda Mensal do(a) Representante:', type: 'text', placeholder: 'Ex: R$ 1.000,00', mask: 'moeda'},
+            { id: 'gastosMensalRepresentante', label: 'Gastos Mensais da Parte Autora:', type: 'text', placeholder: 'Ex: R$ 1.920,00', mask: 'moeda'},
+            { id: 'tipoRepresentação', label: 'Selecione a Representação:', type: 'select', options: ['representado(a)', 'assistido(a)']},
+            { id: 'enderecoEletronicoRepresentante', label: 'Endereço Eletrônico do(a) Representante:', type: 'text'},
+            { id: 'acordoRepresentante', label: 'Tentativa de Acordo:', type: 'select', options: ['tentou acordo com o(a) réu(ré)', 'cobrou a contribuição por mensagens'], col: 'full-width'},
+
+            { id: 'relacaoGenitores', label: 'Relação dos Genitores:', type: 'select', options: ['foram casados', 'conviveram em união estável', 'mantiveram relacionamento']},
+            { id: 'anoRelacaoGenitores', label: 'A Relação Durou Até:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'resideGenitor', label: 'A Parte Autora Reside Com:', type: 'select', options: ['sua mãe', 'seu pai']},
+            { id: 'arcaGenitor', label: 'O(A) Representante Arca Com:', type: 'select', options: ['todas as despesas', 'maior parte das despesas']},
+
+            // Dados da Ação
+            { label: 'Valores', type: 'titulo'},
+            { id: 'fixacaoValor', label: "40% do Salário Mínimo Vigente:", type: 'text', mask: 'moeda'},
+            { id: 'prazoPagamentoAlimentos', label: "Dia do Mês que os Alimentos Deverão ser Pagos: ", type: 'text', placeholder: 'Ex: 10'},
+            
+            // Dados do Réu
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text', col: 'full-width'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'estadoCivilReu', label: 'Estado Civil do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Solteiro(a), Casado(a)'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'rendaMensalReu', label: 'Renda Mensal do(a) Réu(Ré):', type: 'text', placeholder: 'R$ 100,00', mask: 'moeda'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+
+            { id: 'expedicaoOficios', label: 'Pedir a expedição de ofícios para apuração de rendimentos', type: 'checkbox', col: 'full-width'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
+
+            {
+                id: 'teseReuEmpregado',
+                label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresaCNPJ', label: 'CNPJ da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresaSede', label: 'Localização da Sede da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoPercentualRendimentos', label: 'Pedir Percentual dos Rendimentos:', type: 'text', placeholder: 'Ex: 45%'}
+                ]
+            },
+
+            {
+                id: 'condicoesReu',
+                label: 'O Réu Possui Bens',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'bensReu', label: 'Cite os Bens Que o(a) Réu(Ré) Possui:', type: 'textarea', col: 'full-width'},
+                ]
+            },
+
+            {
+                id: 'contribuiReu',
+                label: 'O Réu Contribui Com o Sustento',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'valorContribuiReu', label: 'Valor Que o Réu(Ré) Contribui:', type: 'text', placeholder: 'Ex: R$ 130,00', mask: 'moeda', col: 'full-width'}
+                ]
+            },
+
+            {
+                id: 'pagarDeposito',
+                label: 'Pagar Alimentos Mediante Depósito/PIX',
+                type: 'checkbox',
+                camposOcultos: [
+                    { label: 'Dados Bancários do Representante', type: 'titulo'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                ]
+            },
+
+            // Tabela de Despesas
+            { label: 'Tabela de Despesas', type: 'titulo'},
+            { id: 'alimentacaoDespesa', label: 'Despesas com Alimentação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'educacaoDespesa', label: 'Despesas com Educação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'saudeDespesa', label: 'Despesas com Saúde', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'higieneVestuarioDespesa', label: 'Despesas com Vestuário/Alimentação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'moradiaDespesa', label: 'Despesas com Moradia', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'lazerDespesa', label: 'Despesas com Lazer e Outros', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'totalDespesa', label: 'Total de Despesas', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ],
+    },
+    'civil_guarda_compartilhada_alimentos_provisorios_40_sm': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'qualidadeAutorMenor', label: 'Qualidade de:', type: 'select', options: ['mãe', 'pai']},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'gastosMensalMenor', label: 'Gastos Mensais do(s) Menor(es):', type: 'text', placeholder: 'Ex: R$ 1.920,00', mask: 'moeda'},
+            { id: 'propoeConvivencia', label: 'Propõe-se a Seguinte Convivência do(s) Menor(es) com o(a) Réu(Ré):', type: 'textarea', col: 'full-width', placeholder: 'Ex: fins de semana alternados, das 9h de sábado às 18h de domingo, buscando e entregando o(s) menor(es) na residência da parte autora; metade das férias escolares; Natal e Ano-Novo alternados; Dia dos Pais/Mães com o respectivo genitor; aniversário do(s) menor(es) por algumas horas'},
+
+            { id: 'relacaoAutorReu', label: 'Relação da Parte Autora e do(a) Réu(Ré):', type: 'select', options: ['foram casados', 'conviveram em união estável', 'mantiveram relacionamento']},
+            { id: 'anoRelacaoInicio', label: 'Ano de Início da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoRelacaoTermino', label: 'Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoMesRelacaoTermino', label: 'Mês/Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 10/2024'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Valores', type: 'titulo'},
+            { id: 'fixacaoValor', label: "40% do Salário Mínimo Vigente:", type: 'text', mask: 'moeda'},
+            { id: 'prazoPagamentoAlimentos', label: "Dia do Mês que os Alimentos Deverão ser Pagos: ", type: 'text', placeholder: 'Ex: 10'},
+
+            { label: 'Dados do(s) Menor(es)', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+            { id: 'idadeMenor1', label: 'Idade do Menor:'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor2', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor3', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor4', label: 'Idade do Menor:'},
+                ]
+            },
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text', col: 'full-width'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'estadoCivilReu', label: 'Estado Civil do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Solteiro(a), Casado(a)'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'rendaMensalReu', label: 'Renda Mensal do(a) Réu(Ré):', type: 'text', placeholder: 'R$ 100,00', mask: 'moeda'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+            { id: 'convivenciaReu', label: 'Relação de Convivência com o(s) Filho(s):', type: 'select', options: ['mantém convivência com o(s) filho(s)', 'tem convivência irregular'], col: 'full-width'},
+
+            { id: 'contribuiReu', label: 'O Réu Contribui Com o Sustento?', type: 'checkbox', col: 'full-width'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
+
+            { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
+
+            {
+                id: 'pagarDeposito',
+                label: 'Pagar Alimentos Mediante Depósito/PIX',
+                type: 'checkbox',
+                camposOcultos: [
+                    { label: 'Dados Bancários do Representante', type: 'titulo'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                ]
+            },
+
+            {
+                id: 'teseReuEmpregado',
+                label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                ]
+            },
+
+            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ]
+    },
+    'civil_guarda_unilateral_alimentos_provisorios_30_sm': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'qualidadeAutorMenor', label: 'Qualidade de:', type: 'select', options: ['mãe', 'pai']},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'gastosMensalMenor', label: 'Gastos Mensais do(s) Menor(es):', type: 'text', placeholder: 'Ex: R$ 1.920,00', mask: 'moeda'},
+            { id: 'propoeConvivencia', label: 'Propõe-se a Seguinte Convivência do(s) Menor(es) com o(a) Réu(Ré):', type: 'textarea', col: 'full-width', placeholder: 'Ex: fins de semana alternados, das 9h de sábado às 18h de domingo, buscando e entregando o(s) menor(es) na residência da parte autora; metade das férias escolares; Natal e Ano-Novo alternados; Dia dos Pais/Mães com o respectivo genitor; aniversário do(s) menor(es) por algumas horas'},
+            { id: 'comprovadaGuardaAutor', label: 'O que Comprova a Guarda já Exercida pelo(a) Autor(a):', type: 'textarea', col: 'full-width', placeholder: 'Ex: declaração escolar, cartão de vacina, comprovantes médicos, fotos, declarações de testemunhas'},
+
+            { id: 'relacaoAutorReu', label: 'Relação da Parte Autora e do(a) Réu(Ré):', type: 'select', options: ['foram casados', 'conviveram em união estável', 'mantiveram relacionamento']},
+            { id: 'anoRelacaoInicio', label: 'Ano de Início da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoRelacaoTermino', label: 'Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoMesMenorReside', label: 'Mês/Ano que os Menores Residem com a Parte Autora:', type: 'text', placeholder: 'Ex: 10/2024'},
+            
+            { label: 'Dificuldades - Falta da Guarda Legal', type: 'titulo'},
+            { id: 'naoMatricular', label: 'Não consegue matricular o(s) filho(s) na escola', type: 'checkbox'}, 
+            { id: 'autorizarTratamentos', label: 'Autorizar tratamentos médicos', type: 'checkbox'},
+            { id: 'obterDocumentos', label: 'Obter documentos', type: 'checkbox'}, 
+            { id: 'requererBenefícios', label: 'Requerer benefícios previdenciários', type: 'checkbox'}, 
+            { id: 'viajar', label: 'Viajar com o(s) menor(es)', type: 'checkbox'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Valores', type: 'titulo'},
+            { id: 'fixacaoValor', label: "30% do Salário Mínimo Vigente:", type: 'text', mask: 'moeda'},
+            { id: 'prazoPagamentoAlimentos', label: "Dia do Mês que os Alimentos Deverão ser Pagos: ", type: 'text', placeholder: 'Ex: 10'},
+
+            { label: 'Dados do(s) Menor(es)', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+            { id: 'idadeMenor1', label: 'Idade do Menor:'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor2', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor3', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor4', label: 'Idade do Menor:'},
+                ]
+            },
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text', col: 'full-width'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'estadoCivilReu', label: 'Estado Civil do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Solteiro(a), Casado(a)'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'rendaMensalReu', label: 'Renda Mensal do(a) Réu(Ré):', type: 'text', placeholder: 'R$ 100,00', mask: 'moeda'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+
+            { id: 'demonstraGuardaNaoViavel', label: 'O que Demonstra que a Guarda Compartilhada não é Viável?', type: 'select', options: ['o desinteresse', 'a distância', 'o risco', 'a recusa'], col: 'full-width'},
+
+            { id: 'contribuiReu', label: 'O Réu Contribui Com o Sustento?', type: 'checkbox', col: 'full-width'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
+
+            { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
+
+            {
+                id: 'pagarDeposito',
+                label: 'Pagar Alimentos Mediante Depósito/PIX',
+                type: 'checkbox',
+                camposOcultos: [
+                    { label: 'Dados Bancários do Representante', type: 'titulo'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                ]
+            },
+
+            {
+                id: 'teseReuEmpregado',
+                label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                ]
+            },
+
+            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', col: 'full-width'},
+
+            { label: 'Hipóteses do Caso', type: 'titulo'},
+            { 
+                id: 'hipoteseDesinteresse', 
+                label: 'Desinteresse', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text'},
+                ]
+            },
+
+            { 
+                id: 'hipoteseDistancia', 
+                label: 'Distância', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text'},
+                ]
+            },
+
+            { 
+                id: 'hipoteseRisco', 
+                label: 'Risco', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text'},
+                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text'},
+                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
+                ]
+            },
+
+            { id: 'hipoteseRecusa', label: 'Recusa', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+
+        ]
+    },
+
+    // --- BANCÁRIOS ---
+    'civil_emprestimo_pessoal_indevido_nao_consignado': {
+        campos: [
+            // Ex: { id: 'nome', label: 'label', type: 'text', placeholder: 'placeholder', mask: 'moeda' }
+        ]
+    },
+    'civil_nulidade_cartao_credito_rmc': {
+        campos: [
+
+        ],
+        teses: [
+        ]
+    },
+    'civil_restituicao_danos_morais_consignado_nao_contratado': {
+        campos: [
+
+        ]
+    },
+    'civil_restituicao_danos_morais_golpe_falso_advogado': {
+        campos: [
+
+        ]
+    },
+
+    // --- CURATELA / GUARDA ---
+    'civil_curatela_interdicao': {
+        campos: [
+            { label: 'Dados do(a) Requerente', type: 'titulo'},
+            { id: 'nomeRequerente', label: 'Nome do(a) Requerente:'},
+            { id: 'nacionalidadeRequerente', label: 'Nacionalidade do(a) Requerente:', type: 'text'},
+            { id: 'estadoCivilRequerente', label: 'Estado Civil do(a) Requerente:', type: 'text'},
+            { id: 'cpfRequerente', label: 'CPF do(a) Requerente:', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgRequerente', label: 'RG do(a) Requerente:', type: 'text'},
+            { id: 'profissaoRequerente', label: 'Profissão do(a) Requerente:', type: 'text'},
+            { id: 'enderecoEletronicoRequerente', label: 'Endereço Eletrônico do(a) Requerente:', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'grauParentesco', label: 'Grau de Parentesco com o(a) Curatelando(a):', type: 'select', options: ['mãe', 'pai', 'filho(a)', 'irmão(ã)', 'companheiro(a)', 'cônjuge']},
+            { id: 'provaParentesco', label: 'Certidão/Declaração que Comprova o Parentesco:', type: 'select', options: ['certidão de nascimento', 'certidão de casamento', 'declaração de união estável']},
+            { id: 'melhoresCondicoes', label: 'O Requerente Reúne as Melhores Condições Para o Encargo:', type: 'select', options: ['é conjuge', 'filho(a) que reside com o(a) curatelando(a)', 'já exerce, de fato, os cuidados diários']},
+            { id: 'prestaCuidado', label: 'Presta Assitência ou Reside com o(a) Curatelado(a)?', type: 'select', options: ['com quem reside', 'prestando assistência diária']},
+            { id: 'dataCuidado', label: 'Data em que o Requerente Começou o Cuidado:', type: 'text'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dados do(a) Curatelando(a)', type: 'titulo'},
+            { id: 'nomeCuratelando', label: 'Nome do(a) Curatelando(a):'},
+            { id: 'nacionalidadeCuratelando', label: 'Nacionalidade do(a) Curatelando(a):', type: 'text'},
+            { id: 'estadoCivilCuratelando', label: 'Estado Civil do(a) Curatelando(a):', type: 'text'},
+            { id: 'cpfCuratelando', label: 'CPF do(a) Curatelando(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgCuratelando', label: 'RG do(a) Curatelando(a):', type: 'text'},
+            { id: 'profissaoCuratelando', label: 'Profissão do(a) Curatelando(a):', type: 'text'},
+            { id: 'dataCuratelando', label: 'Data de Nascimento do(a) Curatelando(a):', type: 'text', mask: 'data'},
+            { id: 'nomeacaoNecessaria', label: 'A nomeação de curador é necessária para que o(a) requerente possa praticar atos como:', type: 'select', options: ['receber o benefício previdenciário junto ao INSS e à instituição bancária', 'requerer benefício previdenciário ou assistencial', 'movimentar conta bancária', 'administrar bens']},
+
+            { label: 'Dados dos Pais do(a) Curatelando(a)', type: 'titulo'},
+            { id: 'maeCuratelando', label: 'Nome da Mãe do(a) Curatelando(a):'},
+            { id: 'paiCuratelando', label: 'Nome do Pai do(a) Curatelando(a):'},
+
+            {
+                id: 'titularBeneficio',
+                label: 'O(A) Curatelando é Titular de Benefício Previdenciário?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'numeroBeneficio', label: 'NB:', type: 'text'},
+                    { id: 'valorBeneficio', label: 'Valor do Benefício', type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 750,00'},
+                    { id: 'consumidaRenda', label: 'A Renda é Consumida Integralmente com:', type: 'text', placeholder: 'Ex: medicamentos, alimentação e cuidados', col: 'full-width'},
+                ]
+            },
+            {
+                id: 'familiaresConcordam',
+                label: 'Os Familiares Concordam com a Nomeação?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'informarConcordam', label: 'Informar se os Familiares Concordam com a Nomeação:', type: 'text', col: 'full-width'},
+                ]
+            },
+
+            { label: 'Perigo de Dano:', type: 'titulo'},
+            { id: 'naoConsegueReceberBeneficio', label: 'Não Consegue Receber Benefício Previdenciário, Que é Sua Única Fonte de Renda', type: 'checkbox', col: 'full-width'},
+            { 
+                id: 'inssExigeTermo', 
+                label: 'O INSS Exige Termo de Curatela', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'exigeTermoPara', label: 'O INSS Exige Termo de Curatela Para:', type: 'text'},
+                ]
+            },
+            { id: 'despesasSemPagamento', label: 'Há Contas e Despesas Médicas Sem Pagamento', type: 'checkbox', col: 'full-width'},
+
+            { id: 'impossibilitadoDeslocar', label: 'Pedir Que a Entrevista Seja Realizada no Local Onde se Encontra, Por Estar Impossibilitado', type: 'checkbox', col: 'full-width'},
+
+            { label: 'A Condição', type: 'titulo'},
+            { id: 'condicao', label: 'Surgimento/Agravamento da Condição:', type: 'text', placeholder: 'Ex: manifestou-se em 2024 / existe desde o nascimento / agravou-se a partir de 2026', col: 'full-width'},
+            { id: 'condicaoImpedimento', label: 'Em Razão da Condição, o Curatelando:', type: 'textarea', placeholder: 'Ex: não consegue exprimir sua vontade de forma consciente / não reconhece familiares / não compreende o valor do dinheiro / não consegue administrar seus bens e rendimentos', col: 'full-width'},
+            { id: 'condicaoDepende', label: 'O Curatelando Depende de Terceiros Para:', type: 'textarea', placeholder: 'descrever atos concretos: receber o benefício, sacar valores, pagar contas, assinar documentos, contratar serviços, tomar medicamentos', col: 'full-width'},
+
+            { id: 'diagnostico', label: 'Diagnóstico:', type: 'text'},
+            { id: 'diagnosticoCid', label: 'CID:', type: 'text'},
+            
+            { id: 'dataLaudo', label: 'Data de Emissão do Laudo Médico:', type: 'data'},
+            { id: 'nomeMedico', label: 'Nome do Médico:', type: 'text'},
+            { id: 'crmMedico', label: 'CRM do Médico:', type: 'text'},
+
+            { label: 'Pedidos', type: 'titulo'},
+
+            { id: 'dispensaPericia', label: 'Pedir Dispensa da Perícia Médica Diante do Laudo', type: 'checkbox', col: 'full-width'},
+
+            { id: 'tentativaTerceiros', label: 'Já Houve Tentativa de Terceiros de Se Aproveitar da Situação? Como Contratação de Empréstimos ou Uso Indevido de Seus Rendimentos?', type: 'checkbox', col: 'full-width'},
+
+            { id: 'dispensarCuradorPrestacao', label: 'Dispensar o Curador da Prestação de Contas por Ser Casado Sob Regime de Comunhão Universal de Bens', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA E SUCESSÕES', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ],
+        teses: [
+            {
+                id: 'tese_prioridade_tramitacao',
+                label: 'Prioridade de Tramitação',
+                campos: [
+                    { id: 'idadeCuratelando', label: 'Idade do Curatelando', type: 'text'},
+                    { id: 'pessoaDeficiente', label: 'É Pessoa Deficiente?', type: 'checkbox'},
+                ]
+            }
+        ]
+    },
+    'civil_guarda_compartilhada': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'qualidadeAutorMenor', label: 'Qualidade de:', type: 'select', options: ['mãe', 'pai']},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'disponibilidadeAutor', label: 'Tem Disponibilidade para:', type: 'text', placeholder: 'Ex: buscar o(s) filho(s) na escola, cuidar dele(s) nos fins de semana e em dias de semana.', col: 'full-width'},
+
+            { id: 'relacaoAutorReu', label: 'Relação da Parte Autora e do(a) Réu(Ré):', type: 'select', options: ['foram casados', 'conviveram em união estável', 'mantiveram relacionamento']},
+            { id: 'anoRelacaoInicio', label: 'Ano de Início da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoRelacaoTermino', label: 'Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoMesRelacaoTermino', label: 'Mês/Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 10/2024'},
+            { id: 'menorReside', label: 'Após a Separação, o(s) menor(es) passou(aram) a residir com', type: 'text', placeholder: 'Ex: sua mãe, seu pai'},
+            { id: 'pedidoCidadeBase', label: 'Requer-se Que a Cidade Base de Moradia do(s) Menor(es) seja:', type: 'select', options: ['residência da parte autora', 'residência do(a) réu(ré)']},
+            { id: 'outraComarca', label: 'O(s) menor(es) reside(m) com o réu(ré) em outra comarca', type: 'checkbox', col: 'full-width' },
+
+            { id: 'propoeConvivencia', label: 'Propõe-se a Seguinte Convivência Com o Genitor Que Não For a Residência-Base:', type: 'textarea', col: 'full-width', placeholder: 'Ex: fins de semana alternados, das 9h de sábado às 18h de domingo, buscando e entregando o(s) menor(es) na residência da parte autora; metade das férias escolares; Natal e Ano-Novo alternados; Dia dos Pais/Mães com o respectivo genitor; aniversário do(s) menor(es) por algumas horas'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dados do(s) Menor(es)', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+            { id: 'idadeMenor1', label: 'Idade do Menor:'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor2', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor3', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor4', label: 'Idade do Menor:'},
+                ]
+            },
+
+            { label: 'Anexos', type: 'titulo'},
+            { id: 'comprovanteParticipacao', label: 'Cite o que Comprova que a Parte Autora Sempre Participou Ativamente da Vida do(s) Filho(s):', type: 'text', col: 'full-width', placeholder: 'Ex: mensagens, fotos, comprovantes, declaração da escola'},
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text', col: 'full-width'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'estadoCivilReu', label: 'Estado Civil do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Solteiro(a), Casado(a)'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
+
+            { id: 'obstrucaoContato', label: 'Se não houver obstrução de contato', type: 'checkbox', col: 'full-width'},
+
+            { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
+
+            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', col: 'full-width'},
+
+            { label: 'Hipóteses do Caso', type: 'titulo'},
+            { 
+                id: 'hipoteseDecisoes', 
+                label: 'O Réu vem Tomando Sozinho(a) Decisões Importantes Sobre a Vida do(s) Filho(s)', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'decisoesImportantes', label: 'Decisões Importantes, Como:', type: 'textarea', col: 'full-width'},
+                ]
+            },
+
+            { 
+                id: 'hipoteseDificultadoContato', 
+                label: 'O Réu tem Dificultado o Contato da Parte Autora', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'dificultadoContato', label: 'Dificultado o Contato, Como:', type: 'textarea', col: 'full-width'},
+                ]
+            },
+
+            { id: 'hipoteseNaoAcordo', label: 'As Partes Não Chegaram a Acordo Sobre a Rotina', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Perigo de Dano:', type: 'titulo'},
+            { 
+                id: 'semContato', 
+                label: 'A Parte Autora está sem Contato com o(s) Filho(s)', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'semContatoDesde', label: 'Está sem Contato desde:', type: 'text', col: 'full-width'},
+                ]
+            },
+            { id: 'convivenciaDependeReu', label: 'A Convivência Depende Exclusivamente da Vontade do(a) Réu(ré)', type: 'checkbox', col: 'full-width'},
+
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ]
+    },
+    'civil_guarda_unilateral': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'qualidadeAutorMenor', label: 'Qualidade de:', type: 'select', options: ['mãe', 'pai']},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'propoeConvivencia', label: 'Propõe-se a Seguinte Convivência do(s) Menor(es) com o(a) Réu(Ré):', type: 'textarea', col: 'full-width', placeholder: 'Ex: fins de semana alternados, das 9h de sábado às 18h de domingo, buscando e entregando o(s) menor(es) na residência da parte autora; metade das férias escolares; Natal e Ano-Novo alternados; Dia dos Pais/Mães com o respectivo genitor; aniversário do(s) menor(es) por algumas horas'},
+            { id: 'comprovadaGuardaAutor', label: 'O que Comprova a Guarda já Exercida pelo(a) Autor(a):', type: 'textarea', col: 'full-width', placeholder: 'Ex: declaração escolar, cartão de vacina, comprovantes médicos, fotos, declarações de testemunhas'},
+
+            { id: 'relacaoAutorReu', label: 'Relação da Parte Autora e do(a) Réu(Ré):', type: 'select', options: ['foram casados', 'conviveram em união estável', 'mantiveram relacionamento']},
+            { id: 'anoRelacaoInicio', label: 'Ano de Início da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoRelacaoTermino', label: 'Ano de Término da Relação:', type: 'text', placeholder: 'Ex: 2024'},
+            { id: 'anoMesMenorReside', label: 'Mês/Ano que os Menores Residem com a Parte Autora:', type: 'text', placeholder: 'Ex: 10/2024'},
+            
+            { label: 'Dificuldades - Falta da Guarda Legal', type: 'titulo'},
+            { id: 'naoMatricular', label: 'Não consegue matricular o(s) filho(s) na escola', type: 'checkbox'}, 
+            { id: 'autorizarTratamentos', label: 'Autorizar tratamentos médicos', type: 'checkbox'},
+            { id: 'obterDocumentos', label: 'Obter documentos', type: 'checkbox'}, 
+            { id: 'requererBenefícios', label: 'Requerer benefícios previdenciários', type: 'checkbox'}, 
+            { id: 'viajar', label: 'Viajar com o(s) menor(es)', type: 'checkbox'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dados do(s) Menor(es)', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+            { id: 'idadeMenor1', label: 'Idade do Menor:'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor2', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor3', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor4', label: 'Idade do Menor:'},
+                ]
+            },
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text', col: 'full-width'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'estadoCivilReu', label: 'Estado Civil do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Solteiro(a), Casado(a)'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+
+            { id: 'demonstraGuardaNaoViavel', label: 'O que Demonstra que a Guarda Compartilhada não é Viável?', type: 'select', options: ['o desinteresse', 'a distância', 'o risco', 'a recusa'], col: 'full-width'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
+
+            { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
+
+            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', col: 'full-width'},
+
+            { label: 'Hipóteses do Caso', type: 'titulo'},
+            { 
+                id: 'hipoteseDesinteresse', 
+                label: 'Desinteresse', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text'},
+                ]
+            },
+
+            { 
+                id: 'hipoteseDistancia', 
+                label: 'Distância', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text'},
+                ]
+            },
+
+            { 
+                id: 'hipoteseRisco', 
+                label: 'Risco', 
+                type: 'checkbox', 
+                camposOcultos: [
+                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text'},
+                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text'},
+                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
+                ]
+            },
+
+            { id: 'hipoteseRecusa', label: 'Recusa', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+
+        ]
+    },
+
+    // --- COBRANÇAS ---
+    'civil_rescisao_contratual': {
+        campos: [
+
+        ]
+    },
+    'civil_rescisao_contratual_dois_advogados': {
+        campos: [
+
+        ]
+    },
+    'civil_cobranca_bpc': {
+        campos: [
+
+        ]
+    },
+    'civil_execucao_salario_maternidade': {
+        campos: [
+
+        ]
+    },
+
+    // --- DIVÓRCIO ---
+    'civil_divorcio_litigioso': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+
+            { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox'},
+
+            { label: 'Da Competência', type: 'titulo'},
+            { id: 'juizoCompetente', label: 'Este Juízo é Competente, por ser:', type: 'select', options: ['o último domicílio do casal, onde a parte autora ainda reside', 'o domicílio do réu'], col: 'full-width'},
+
+            { label: 'Do Casamento', type: 'titulo'},
+            { id: 'dataCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
+            { id: 'regimeCasamento', label: 'Regime:', type: 'select', options: ['comunhão parcial de bens', 'comunhão universal de bens', 'separação de bens', 'participação final nos aquestos']},
+            { id: 'matriculaCertidao', label: 'Matrícula da Certidão de Casamento:', type: 'text'},
+            { id: 'cartorioCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
+            { id: 'separacaoMesAno', label: 'Mês/Ano da Separação:', type: 'text'},
+            { id: 'naoAcordoDivorcio', label: 'Não Houve Acordo Para o Divórcio Pois:', type: 'select', options: ['se recusa a assinar o divórcio extrajudicial', 'não responde às tentativas de contato']},
+            { id: 'descricaoBreve', label: 'Descreva Quem Saiu da Residência:', type: 'textarea', placeholder: 'Ex: o réu deixou o lar / a parte autora saiu da residência comum', col: 'full-width'},
+            { id: 'narracaoBreve', label: 'Narração Breve do Ocorrido:', type: 'textarea', placeholder: 'Narração breve, A causa da separação não precisa ser provada.', col: 'full-width'},
+
+            { label: 'Do Nome', type: 'titulo'},
+            { id: 'parteDesejaNome', label: 'Qual das Partes Deseja Usar o Nome de Solteiro/Casado?', type: 'select', options: ['parte autora', 'parte ré'], col: 'full-width'},
+            { 
+                id: 'nomeSolteiroDeseja', 
+                label: 'Deseja Voltar a Usar o Nome de Solteiro?', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeSolteiro', label: 'Escreva o Nome de Solteiro(a):', type: 'text', col: 'full-width'},
+                ]
+            },
+            
+            { label: 'Sobre os Bens', type: 'titulo'},
+            { id: 'naoBens', label: 'As Partes Não Adquiriram Bens Durante o Casamento', type: 'checkbox'},
+            { id: 'temBens', label: 'Eventuais Bens Comuns Serão Objeto de Partilha Posterior', type: 'checkbox'},
+
+            { label: 'Da União', type: 'titulo'},
+            { id: 'naoFilhos', label: 'Não Advieram Filhos', type: 'checkbox', col: 'full-width'},
+            { 
+                id: 'filhosMaiores', 
+                label: 'Possui Filhos Maiores', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomesFilhos', label: 'Cite o Nome do(s) Filho(s):', type: 'text', col: 'full-width'},
+                ]
+            },
+            { 
+                id: 'filhosMenores', 
+                label: 'Possui Filhos Menores (Tratar Guarda/Alimentos)', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'detalhesFilhosMenores', label: 'Detalhes da Guarda/Alimentos dos Menores', type: 'textarea', col: 'full-width'}  
+                ],
+            },
+
+            { id: 'decretacaoLiminar', label: 'Pedir a Decretação Liminar do Divórcio por Tutela de Evidência ou Julgamento Antecipado do Mérito', type: 'checkbox', col: 'full-width'},
+
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA E SUCESSÕES', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ],
+        teses: [
+            {
+                id: 'tese_prioridade_tramitacao',
+                label: 'Prioridade de Tramitação',
+                campos: [
+                    { id: 'idadeAutor', label: 'Idade da Parte Autora', type: 'text', col: 'full-width'},
+                ]
+            }
+        ]
+    },
+    'civil_divorcio_partilha': {
+        campos: [
+
+        ]
+    },
+    'civil_divorcio_partilha_alimentos': {
+        campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'gastosMensalMenor', label: 'Gastos Mensais do(s) Menor(es):', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda'},
+            { id: 'propoeDivisao', label: 'Propõe-se a Seguinte Divisão dos Bens:', type: 'textarea', col: 'full-width', placeholder: 'Ex: imóvel para a parte autora, com compensação em dinheiro ao réu; veículo para o réu; venda do imóvel e divisão do valor apurado'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Imóvel', type: 'titulo'},
+            { id: 'imovelDescricao', label: "Imóvel (Descrição, Endereço, Matrícula):", type: 'text', col: 'full-width'},
+            { id: 'imovelData', label: "Data de Aquisição do Imóvel", type: 'text', mask: 'data'},
+            { id: 'imovelValor', label: "Valor Estimado do Imóvel", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'imovelSituacao', label: "Situação Atual (Ocupado por):", type: 'text', col: 'full-width'},
+
+            { label: 'Veículo', type: 'titulo'},
+            { id: 'veiculoDescricao', label: "Veículo (Marca, Modelo, Ano, Placa, RENAVAM):", type: 'text', col: 'full-width'},
+            { id: 'veiculoData', label: "Data de Aquisição do Veículo", type: 'text', mask: 'data'},
+            { id: 'veiculoValor', label: "Valor Estimado do Veículo", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'veiculoSituacao', label: "Situação Atual (Em Posse de):", type: 'text', col: 'full-width'},
+
+            { label: 'Saldo', type: 'titulo'},
+            { id: 'saldoDescricao', label: "Saldo em Conta/Aplicação, Banco:", type: 'text', col: 'full-width'},
+            { id: 'saldoData', label: "Data de Aquisição do Saldo", type: 'text', mask: 'data'},
+            { id: 'saldoValor', label: "Valor do Saldo", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'saldoSituacao', label: "Situação Atual (Em Nome de):", type: 'text', col: 'full-width'},
+
+            { label: 'Valores', type: 'titulo'},
+            { id: 'valorTotalBens', label: 'Valor Total dos Bens', type: 'text', mask: 'moeda', col: 'full-width', placeholder: 'Ex: R$ 0,00'},
+            { id: 'fixacaoValor', label: "40% do Salário Mínimo Vigente:", type: 'text', mask: 'moeda'},
+            { id: 'prazoPagamentoAlimentos', label: "Dia do Mês que os Alimentos Deverão ser Pagos: ", type: 'text', placeholder: 'Ex: 10'},
+            { id: 'fixacaoValor12', label: 'Valor Total das 12 Prestações dos Alimentos Pretendidos:', type: 'text', mask: 'moeda', col: 'full-width'},
+
+            { label: 'Dados do(s) Menor(es)', type: 'titulo'},
+            { id: 'nomeMenor1', label: 'Nome do Menor:'},
+            { id: 'cpfMenor1', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+            { id: 'nascimentoMenor1', label: 'Data de Nascimento:', mask: 'data'},
+            { id: 'idadeMenor1', label: 'Idade do Menor:'},
+
+            {
+                id: 'temMenor2',
+                label: '+ Adicionar 2° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor2', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor2', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor2', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor2', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor3',
+                label: '+ Adicionar 3° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor3', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor3', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor3', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor3', label: 'Idade do Menor:'},
+                ]
+            },
+
+            {
+                id: 'temMenor4',
+                label: '+ Adicionar 4° Menor',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeMenor4', label: 'Nome do Menor:'},
+                    { id: 'cpfMenor4', label: 'CPF do Menor:', type: 'text', mask: 'cpf'},
+                    { id: 'nascimentoMenor4', label: 'Data de Nascimento:', mask: 'data'},
+                    { id: 'idadeMenor4', label: 'Idade do Menor:'},
+                ]
+            },
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'rendaMensalReu', label: 'Renda Mensal do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+            { id: 'decretacaoLiminar', label: 'Pedir a Decretação Liminar do Divórcio por Tutela de Evidência ou Julgamento Antecipado do Mérito', type: 'checkbox', col: 'full-width'},
+
+            {
+                id: 'contribuiReu',
+                label: 'O Réu Contribui Com o Sustento',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'valorContribuiReu', label: 'Valor Que o Réu(Ré) Contribui:', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda', col: 'full-width'}
+                ]
+            },
+            {
+                id: 'pagarDeposito',
+                label: 'Pagar Alimentos Mediante Depósito/PIX',
+                type: 'checkbox',
+                camposOcultos: [
+                    { label: 'Dados Bancários do Representante', type: 'titulo'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                ]
+            },
+            {
+                id: 'teseReuEmpregado',
+                label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                ]
+            },
+
+            { id: 'naoGratuidade', label: 'Se Não Houver Gratuidade Para o Réu', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Do Casamento', type: 'titulo'},
+            { id: 'dataCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
+            { id: 'matriculaCertidao', label: 'Matrícula da Certidão de Casamento:', type: 'text'},
+            { id: 'cartorioCasamento', label: 'As Partes Casaram-se Em:', type: 'text'},
+            { id: 'separacaoMesAno', label: 'Mês/Ano da Separação:', type: 'text'},
+            { id: 'naoAcordoDivorcio', label: 'Não Houve Acordo Para o Divórcio Pois:', type: 'select', options: ['se recusa a assinar o divórcio extrajudicial', 'não responde às tentativas de contato'], col: 'full-width'},
+            { id: 'descricaoBreve', label: 'Descreva Quem Saiu da Residência:', type: 'textarea', placeholder: 'Ex: o réu deixou o lar / a parte autora saiu da residência comum', col: 'full-width'},
+            { id: 'narracaoBreve', label: 'Narração Breve do Ocorrido:', type: 'textarea', placeholder: 'Narração breve, A causa da separação não precisa ser provada.', col: 'full-width'},
+
+            { label: 'Do Nome', type: 'titulo'},
+            { id: 'parteDesejaNome', label: 'Qual das Partes Deseja Usar o Nome de Solteiro/Casado?', type: 'select', options: ['parte autora', 'parte ré'], col: 'full-width'},
+            { 
+                id: 'nomeSolteiroDeseja', 
+                label: 'Deseja Voltar a Usar o Nome de Solteiro?', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeSolteiro', label: 'Escreva o Nome de Solteiro(a):', type: 'text', col: 'full-width'},
+                ]
+            },
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA E SUCESSÕES', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ],
+        teses: [
+            {
+                id: 'tese_prioridade_tramitacao',
+                label: 'Prioridade de Tramitação',
+                campos: [
+                    { id: 'idadeAutor', label: 'Idade da Parte Autora', type: 'text', col: 'full-width'},
+                ]
+            },
+            { 
+                id: 'dividasComuns', 
+                label: 'Se Houver Dívidas Comuns', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'descreverDividas', label: 'Descrever Credor, Origem, Saldo Devedor e Responsável pelo Pagamento:', type: 'textarea', col: 'full-width'}
+                ]
+            },
+            { 
+                id: 'bensParticulares', 
+                label: 'Se Houver Bens Particulares', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'descreverBensParticulares', label: 'Descrever Bens Particulares:', type: 'textarea', col: 'full-width'}
+                ]
+            },
+            { 
+                id: 'usaBemComumSozinho', 
+                label: 'Se um dos Cônjuges usa Sozinho Bem Comum', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'bemPermaneceParte', label: 'Enquanto Não Concluída a Partilha, o Bem Permanece na Posse do(a):', type: 'select', options: ['réu(ré)', 'parte autora']},
+                    { id: 'bem', label: 'Bem que Permanece na Posse Exclusiva:', type: 'text'},
+                ]
+            },
+            { id: 'partilharDividas', label: 'Partilhar Dívidas Comuns na Mesma Proporção', type: 'checkbox', campos: []},
+            { id: 'pagamentoIndenizacao', label: 'Condenar o Réu ao Pagamento de Indenização pelo Uso Exclusivo do Bem Comum', type: 'checkbox', campos: []},
+        ]
+    },
+
+    // --- TRABALHISTAS ---
+    'civil_reclamacao_verbas_rescisorias': {
+        campos: [
+
+        ]
+    },
+    'civil_reconhecimento_vinculo_verbas_rescisorias': {
+        campos: [
+
+        ]
+    },
+    'civil_rescisao_indireta': {
+        campos: [
+
+        ]
+    },
+
+};
+
+// =========================================================
+// GERENCIAMENTO DE PDF E LIMPEZA (RODAPÉ PADRÃO)
+// =========================================================
+let caminhoPdfAtual = "";
+
+async function selecionarPdf() {
+    try {
+        const caminho = await pywebview.api.escolher_pdf();
+        if (caminho) {
+            caminhoPdfAtual = caminho;
+            document.getElementById('label_pdf').innerText = "PDF Selecionado: " + caminho;
+        }
+    } catch (e) {
+        alert("Não foi possível selecionar o PDF: " + e);
+    }
+}
+
+// =========================================================
+// GERENCIADOR DINÂMICO DE IMAGENS (ÁREA CIVIL)
+// =========================================================
+let imagensCivil = {};
+let caixaAtivaCivil = null;
+let contadorIdCivil = 0;
+
+function selecionarCaixaCivil(chave) {
+    caixaAtivaCivil = chave;
+    document.querySelectorAll('#campoDinamicoCivil .image-box').forEach(box => {
+        box.style.border = "1px dashed var(--border)";
+    });
+    const divAtiva = document.getElementById('caixa_' + chave);
+    if(divAtiva) divAtiva.style.border = "3px solid var(--accent)";
+}
+
+document.addEventListener('paste', function(evento) {
+    if (!caixaAtivaCivil) return;
+    const itens = (evento.clipboardData || evento.originalEvent.clipboardData).items;
+    
+    for (let i = 0; i < itens.length; i++) {
+        if (itens[i].type.indexOf("image") === 0) {
+            const arquivoBlob = itens[i].getAsFile();
+            if (!arquivoBlob) continue;
+            
+            const leitor = new FileReader();
+            leitor.onload = function(e) {
+                const base64 = e.target.result;
+                if (!imagensCivil[caixaAtivaCivil]) {
+                    imagensCivil[caixaAtivaCivil] = [];
+                }
+                imagensCivil[caixaAtivaCivil].push({ id: contadorIdCivil++, base64: base64 });
+                renderizarGaleriaCivil(caixaAtivaCivil);
+            };
+            leitor.readAsDataURL(arquivoBlob);
+        }
+    }
+});
+
+function renderizarGaleriaCivil(chave) {
+    const container = document.getElementById('galeria_' + chave);
+    if(!container) return;
+    container.innerHTML = "";
+
+    (imagensCivil[chave] || []).forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'gallery-card';
+        card.innerHTML = `
+            <img src="${item.base64}">
+            <button class="btn-remove" onclick="removerItemCivil(${item.id}, '${chave}'); event.stopPropagation();">Remover</button>
+        `;
+        container.appendChild(card);
+    });
+}
+
+function removerItemCivil(id, chave) {
+    imagensCivil[chave] = imagensCivil[chave].filter(i => i.id !== id);
+    renderizarGaleriaCivil(chave);
+}
+
+function limparDados() {
+    document.getElementById('modalConfirmacao').style.display = 'flex';
+}
+
+function fecharModalLimpar() {
+    document.getElementById('modalConfirmacao').style.display = 'none';
+}
+
+function executarLimpeza() {
+    fecharModalLimpar();
+    imagensCivil = {};
+    caixaAtivaCivil = null;
+    document.querySelectorAll('#campoDinamicoCivil .gallery-container').forEach(g => g.innerHTML = '');
+
+    document.querySelectorAll('input[type="text"], textarea').forEach(campo => {
+        campo.value = '';
+    });
+
+    document.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach(campo => {
+        campo.checked = false;
+    });
+
+    const labelPdf = document.getElementById('label_pdf');
+    if (labelPdf) labelPdf.innerText = 'Nenhum PDF selecionado';
+    caminhoPdfAtual = "";
+
+    document.getElementById('grupoRepresentante').style.display = 'none';
+    
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// =========================================================
+// PAYLOAD E ENVIO UNIFICADO (ÁREA CIVIL)
+// =========================================================
+async function enviarDados() {
+    // 1. O sistema pede a pasta destino primeiro (Trava de segurança)
+    const pastaSelecionada = await pywebview.api.escolher_pasta();
+    
+    if (!pastaSelecionada) {
+        alert('Escolha a pasta de destino antes de gerar os documentos.');
+        return;
+    }
+
+    // 2. Monta o payload base com os campos fixos da tela
+    const payload = {
+        tipo_beneficio_escolhido: tipoCivilAtivo,
+        pasta_destino: pastaSelecionada,
+        caminho_pdf: caminhoPdfAtual,
+
+        // Processo
+        subsecao_judiciaria: document.getElementById('subsecao').value,
+        valor_causa: document.getElementById('textoValorExtenso').innerText.trim() !== '' 
+            ? `${document.getElementById('valorCausa').value} (${document.getElementById('textoValorExtenso').innerText})` 
+            : document.getElementById('valorCausa').value,
+        oab_advogado: document.getElementById('oabAdvogado').value,
+        uf_oab: document.getElementById('ufOab').value,
+        endereco_inss: document.getElementById('enderecoInss') ? document.getElementById('enderecoInss').value : ""
+    };
+
+    // 3. Adiciona ao payload as informações digitadas nos campos dinâmicos e nas teses
+    capturarPayloadDinamico(payload);
+
+    // 4. Envia para o Python processar e renderizar o Word
+    try {
+        document.body.style.cursor = 'wait';
+        const payloadString = JSON.stringify(payload);
+        const resposta = await pywebview.api.gerar_formulario(JSON.parse(payloadString));
+        
+        alert(resposta);
+    } catch (e) {
+        alert('Erro: ' + e);
+        registrarErroJs('enviarDadosCivil', e);
+    } finally {
+        document.body.style.cursor = 'default';
+    }
+}
+
+</script>
+</body>
+</html>

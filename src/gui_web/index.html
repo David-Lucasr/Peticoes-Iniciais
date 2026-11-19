@@ -92,6 +92,11 @@
                 <p>Benefício Assistencial</p>
             </div>
 
+            <div class="menu-card" onclick="abrirSubMenuCivil()">
+                <h3>Civil</h3>
+                <p>Ações cíveis, bancárias e trabalhistas</p>
+            </div>
+
             <div class="menu-card" onclick="abrirSubMenuUrbana()">
                 <h3>Urbana</h3>
                 <p>Trabalhador Urbano</p>
@@ -247,6 +252,53 @@
                 <p>Exigência abusiva de recadastramento ou biometria</p>
             </div>
         </div>
+    </div>
+
+    <div id="telaSubMenuCivil" class="step-screen" style="display: none;">
+        <div class="header-container">
+            <button class="btn-cancelar" onclick="voltarMenuPrincipal()">
+                ← Voltar ao Menu Principal
+            </button>
+            <h1>Civil</h1>
+            <p>Selecione a categoria</p>
+        </div>
+        <div class="section-container modulo-universal menu-lista">
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('alimentos')">
+                <h3>Alimentos</h3>
+                <p>Fixação, revisão, exoneração e execução</p>
+            </div>
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('bancarios')">
+                <h3>Bancários</h3>
+                <p>Ações contra instituições financeiras</p>
+            </div>
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('cobrancas')">
+                <h3>Cobranças</h3>
+                <p>Rescisão contratual, execução e BPC</p>
+            </div>
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('divorcio')">
+                <h3>Divórcio</h3>
+                <p>Litigioso, partilha de bens e alimentos</p>
+            </div>
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('trabalhistas')">
+                <h3>Trabalhistas</h3>
+                <p>Reconhecimento de vínculo e reclamações</p>
+            </div>
+            <div class="menu-card" onclick="abrirSubMenuCivilCategoria('curatela_guarda')">
+                <h3>Curatela / Guarda</h3>
+                <p>Ações de interdição, fixação e alteração de guarda</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="telaSubMenuCivilCategoria" class="step-screen" style="display: none;">
+        <div class="header-container">
+            <button class="btn-cancelar" onclick="mostrarTela('telaSubMenuCivil')">
+                ← Voltar
+            </button>
+            <h1 id="tituloCategoríaCivil">Categoria</h1>
+            <p id="subtituloCategoríaCivil"></p>
+        </div>
+        <div id="listaCategoríaCivil" class="section-container modulo-universal menu-lista"></div>
     </div>
 
     <div id="telaFormulario" class="step-screen modo-bpc">
@@ -444,6 +496,7 @@
                 <div class="form-grid">
                     <div class="form-group"><label>Região do TRF:</label><input type="text" id="regiaoTrf" placeholder="Ex: TRF da 5ª Região"></div>
                     <div class="form-group"><label>Número do Processo MS:</label><input type="text" id="numeroProcessoMs" placeholder="Ex: 0812345-67.2026.4.05.8200"></div>
+                    <div class="form-group"><label>Nome do Benefício:</label><input type="text" id="nomeBeneficioApelacao" placeholder="Ex: auxílio-doença previdenciário"></div>
                     <div class="form-group"><label>Doença / CID Resumida:</label><input type="text" id="doencaCliente" placeholder="Ex: Diabetes Mellitus tipo 2 (CID E11)"></div>
                     <div class="form-group"><label>Data da Perícia Agendada:</label><input type="text" id="dataPericiaMsAgendada" placeholder="DD/MM/AAAA" oninput="mascararData(event)" maxlength="10"></div>
                     <div class="form-group"><label>Meses de Espera:</label><input type="text" id="mesesEspera" placeholder="Ex: 8" maxlength="3" oninput="this.value=this.value.replace(/\D/g,'')"></div>
@@ -624,7 +677,6 @@
                     </div>
                 </div>
             </div>
-
         </div>
 
         <div id="painelDadosAuxDoenca" class="section-container modulo-universal aux-only section-destaque">
