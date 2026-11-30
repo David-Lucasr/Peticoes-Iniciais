@@ -193,7 +193,12 @@ function gerarHtmlCampoCivil(campo) {
         const classeMascara = campo.mask ? `mascara-${campo.mask}` : '';
         const maxLen = campo.mask === 'data' ? 'maxlength="10"' : (campo.mask === 'cpf' ? 'maxlength="14"' : (campo.mask === 'cep' ? 'maxlength="9"' : ''));
         htmlElemento = `<label>${campo.label}</label><input type="text" id="${campo.id}" placeholder="${placeholderTexto}" class="${classeMascara}" ${maxLen}>`;
+
+        if (campo.extenso === true) {
+            htmlElemento += `<span id="extenso_${campo.id}" style="display: block; font-size: 0.85rem; color: var(--text-secondary); margin-top: 4px; font-weight: 500;"></span>`;
+        }
     }
+
     return `<div class="form-group ${classeCol}">${htmlElemento}</div>`;
 }
 
@@ -265,6 +270,7 @@ function carregarCamposDinamicosCivil(tipo) {
     // Reativa as máscaras em tudo gerado
     document.querySelectorAll('.mascara-moeda').forEach(el => el.addEventListener('input', mascararMoeda));
     document.querySelectorAll('.mascara-data').forEach(el => el.addEventListener('input', mascararData));
+    document.querySelectorAll('.mascara-porcentagem').forEach(el => el.addEventListener('input', mascararPorcentagem));
 
     document.querySelectorAll('.mascara-cpf').forEach(el => {
         el.addEventListener('input', mascararCPF);
@@ -289,8 +295,17 @@ function capturarPayloadDinamico(payload) {
         if (!el) return '';
         
         if (campo.type === 'checkbox') return el.checked; 
-        
-        return el.value;
+
+        let valorFinal = el.value;
+
+        if (campo.extenso === true) {
+            const spanExtenso = document.getElementById('extenso_' + campo.id);
+            if (spanExtenso && spanExtenso.innerText.trim() !== '') {
+                valorFinal = `${valorFinal} (${spanExtenso.innerText.trim()})`;
+            }
+        }
+
+        return valorFinal;
     };
 
     // 2. COLETA DOS CAMPOS PRINCIPAIS (Ignorando os títulos separadores)
@@ -322,6 +337,82 @@ function capturarPayloadDinamico(payload) {
             });
         }
     });
+}
+
+function mascararPorcentagem(evento) {
+    const input = evento.target;
+    if (!input) return;
+
+    let digitos = input.value.replace(/\D/g, "");
+    const spanExtenso = document.getElementById('extenso_' + input.id);
+
+    if (digitos === "") {
+        input.value = "";
+        if (spanExtenso) spanExtenso.innerText = "";
+        return;
+    }
+
+    const valorFinal = parseInt(digitos, 10) + "%";
+
+    input.value = valorFinal;
+
+    if (spanExtenso && typeof porcentagemParaExtenso === 'function') {
+        spanExtenso.innerText = porcentagemParaExtenso(valorFinal);
+    }
+}
+
+function porcentagemParaExtenso(valorFormatado) {
+    if (!valorFormatado) return "";
+    let limpo = valorFormatado.replace("%", "").replace(/\./g, "").replace(",", ".").trim();
+    let num = parseFloat(limpo);
+    if (isNaN(num) || num === 0) return "";
+
+    const unidades = ["", "um", "dois", "três", "quatro", "cinco", "seis", "sete", "oito", "nove"];
+    const especiais = ["dez", "onze", "doze", "treze", "quatorze", "quinze", "dezesseis", "dezessete", "dezoito", "dezenove"];
+    const dezenas = ["", "", "vinte", "trinta", "quarenta", "cinquenta", "sessenta", "setenta", "oitenta", "noventa"];
+    const centenas = ["", "cento", "duzentos", "trezentos", "quatrocentos", "quinhentos", "seiscentos", "setecentos", "oitocentos", "novecentos"];
+
+    function descreverBloco(n) {
+        if (n === 100) return "cem";
+        let c = Math.floor(n / 100);
+        let d = Math.floor((n % 100) / 10);
+        let u = n % 10;
+        let res = [];
+        if (c > 0) res.push(centenas[c]);
+        if (d === 1) res.push(especiais[u]);
+        else {
+            if (d > 1) res.push(dezenas[d]);
+            if (u > 0) res.push(unidades[u]);
+        }
+        return res.join(" e ");
+    }
+
+    function numeroPorExtenso(n) {
+        if (n === 0) return "zero";
+        let milhoes = Math.floor(n / 1000000);
+        let milhares = Math.floor((n % 1000000) / 1000);
+        let resto = n % 1000;
+        let partes = [];
+        if (milhoes > 0) partes.push(descreverBloco(milhoes) + (milhoes === 1 ? " milhão" : " milhões"));
+        if (milhares > 0) partes.push((milhares === 1 ? "mil" : descreverBloco(milhares) + " mil"));
+        if (resto > 0) partes.push(descreverBloco(resto));
+        return partes.join(" e ");
+    }
+
+    let inteiro = Math.floor(num);
+    let centavos = Math.round((num - inteiro) * 100);
+
+    let texto = "";
+    if (inteiro > 0) {
+        texto = numeroPorExtenso(inteiro);
+    }
+
+    if (centavos > 0) {
+        let fracTexto = centavos === 50 ? "meio" : `${numeroPorExtenso(centavos)} centésimos`;
+        texto = texto ? `${texto} e ${fracTexto}` : `${numeroPorExtenso(centavos)} centésimos`;
+    }
+
+    return texto ? `${texto} por cento` : "";
 }
 
 // =========================================================
@@ -402,24 +493,30 @@ function valorParaExtenso(valorFormatado) {
 }
 
 function mascararMoeda(evento) {
-    let valor = evento.target.value.replace(/\D/g, ""); 
-    if (valor === "") {
-        evento.target.value = "";
-        // Só limpa o extenso se quem estiver sendo apagado for o Valor da Causa
-        if (evento.target.id === 'valorCausa' && document.getElementById('textoValorExtenso')) {
-            document.getElementById('textoValorExtenso').innerText = "";
-        }
+    const input = evento.target;
+    if (!input) return;
+
+    let apenasDigitos = input.value.replace(/\D/g, "");
+    const spanExtenso = document.getElementById('extenso_' + input.id)
+        || (input.id === 'valorCausa' ? document.getElementById('textoValorExtenso') : null);
+
+    if (apenasDigitos === "") {
+        input.value = "";
+        if (spanExtenso) spanExtenso.innerText = "";
         return;
     }
-    valor = (parseInt(valor, 10) / 100).toFixed(2).replace(".", ",");
-    valor = valor.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
-    
-    let valorFinal = "R$ " + valor;
-    evento.target.value = valorFinal;
 
-    // Só escreve por extenso se o campo digitado for o Valor da Causa
-    if (evento.target.id === 'valorCausa' && document.getElementById('textoValorExtenso')) {
-        document.getElementById('textoValorExtenso').innerText = valorParaExtenso(valorFinal);
+    let centavos = parseInt(apenasDigitos, 10);
+    if (isNaN(centavos)) return;
+
+    let valorFormatado = (centavos / 100).toFixed(2).replace(".", ",");
+    valorFormatado = valorFormatado.replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+    const valorFinal = "R$ " + valorFormatado;
+
+    input.value = valorFinal;
+
+    if (spanExtenso && typeof valorParaExtenso === 'function') {
+        spanExtenso.innerText = valorParaExtenso(valorFinal);
     }
 }
 
@@ -653,7 +750,7 @@ const configCamposCivil = {
             { id: 'profissaoRepresentante', label: 'Profissão do(a) Representante:', type: 'text'},
             { id: 'rendaMensalRepresentante', label: 'Renda Mensal do(a) Representante:', type: 'text', placeholder: 'Ex: R$ 1.000,00', mask: 'moeda'},
             { id: 'gastosMensalRepresentante', label: 'Gastos Mensais da Parte Autora:', type: 'text', placeholder: 'Ex: R$ 1.920,00', mask: 'moeda'},
-            { id: 'tipoRepresentação', label: 'Selecione a Representação:', type: 'select', options: ['representado(a)', 'assistido(a)']},
+            { id: 'tipoRepresentacao', label: 'Selecione a Representação:', type: 'select', options: ['representado(a)', 'assistido(a)']},
             { id: 'enderecoEletronicoRepresentante', label: 'Endereço Eletrônico do(a) Representante:', type: 'text'},
             { id: 'acordoRepresentante', label: 'Tentativa de Acordo:', type: 'select', options: ['tentou acordo com o(a) réu(ré)', 'cobrou a contribuição por mensagens'], col: 'full-width'},
 
@@ -689,9 +786,9 @@ const configCamposCivil = {
                 label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
-                    { id: 'teseReuEmpregadoEmpresaCNPJ', label: 'CNPJ da Empresa:', type: 'text'},
-                    { id: 'teseReuEmpregadoEmpresaSede', label: 'Localização da Sede da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text', placeholder: 'Ex: Empresa XYZ Ltda.'},
+                    { id: 'teseReuEmpregadoEmpresaCNPJ', label: 'CNPJ da Empresa:', type: 'text', placeholder: 'Ex: 00.000.000/0001-00'},
+                    { id: 'teseReuEmpregadoEmpresaSede', label: 'Localização da Sede da Empresa:', type: 'text', placeholder: 'Ex: Rua ..., nº ..., Bairro, Cidade/UF'},
                     { id: 'teseReuEmpregadoPercentualRendimentos', label: 'Pedir Percentual dos Rendimentos:', type: 'text', placeholder: 'Ex: 45%'}
                 ]
             },
@@ -732,7 +829,7 @@ const configCamposCivil = {
             { id: 'alimentacaoDespesa', label: 'Despesas com Alimentação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
             { id: 'educacaoDespesa', label: 'Despesas com Educação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
             { id: 'saudeDespesa', label: 'Despesas com Saúde', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
-            { id: 'higieneVestuarioDespesa', label: 'Despesas com Vestuário/Alimentação', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
+            { id: 'higieneVestuarioDespesa', label: 'Despesas com Vestuário e Higiene', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
             { id: 'moradiaDespesa', label: 'Despesas com Moradia', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
             { id: 'lazerDespesa', label: 'Despesas com Lazer e Outros', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00'},
             { id: 'totalDespesa', label: 'Total de Despesas', type: 'text', mask: 'moeda', placeholder: 'R$ 100,00', col: 'full-width'},
@@ -841,10 +938,10 @@ const configCamposCivil = {
                 type: 'checkbox',
                 camposOcultos: [
                     { label: 'Dados Bancários do Representante', type: 'titulo'},
-                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
-                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
-                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
-                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text', placeholder: 'Ex: Banco do Brasil / Caixa'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text', placeholder: 'Ex: 1234-5'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text', placeholder: 'Ex: 00012345-6'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text', placeholder: 'Ex: CPF / telefone / e-mail / chave aleatória'},
                 ]
             },
 
@@ -853,7 +950,7 @@ const configCamposCivil = {
                 label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text', placeholder: 'Ex: Empresa XYZ Ltda.'},
                 ]
             },
 
@@ -972,10 +1069,10 @@ const configCamposCivil = {
                 type: 'checkbox',
                 camposOcultos: [
                     { label: 'Dados Bancários do Representante', type: 'titulo'},
-                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text'},
-                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text'},
-                    { id: 'contaRepresentante', label: 'Conta:', type: 'text'},
-                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text'},
+                    { id: 'bancoRepresentante', label: 'Banco:', type: 'text', placeholder: 'Ex: Banco do Brasil / Caixa'},
+                    { id: 'agenciaRepresentante', label: 'Agência:', type: 'text', placeholder: 'Ex: 1234-5'},
+                    { id: 'contaRepresentante', label: 'Conta:', type: 'text', placeholder: 'Ex: 00012345-6'},
+                    { id: 'pixRepresentante', label: 'Chave PIX:', type: 'text', placeholder: 'Ex: CPF / telefone / e-mail / chave aleatória'},
                 ]
             },
 
@@ -984,7 +1081,7 @@ const configCamposCivil = {
                 label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text', placeholder: 'Ex: Empresa XYZ Ltda.'},
                 ]
             },
 
@@ -996,7 +1093,7 @@ const configCamposCivil = {
                 label: 'Desinteresse', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text'},
+                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text', placeholder: 'Ex: 01/05/2024'},
                 ]
             },
 
@@ -1005,7 +1102,7 @@ const configCamposCivil = {
                 label: 'Distância', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text'},
+                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text', placeholder: 'Ex: Fortaleza/CE'},
                 ]
             },
 
@@ -1014,9 +1111,9 @@ const configCamposCivil = {
                 label: 'Risco', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text'},
-                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text'},
-                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
+                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text', placeholder: 'Ex: familiar indicado / profissional designado'},
+                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text', placeholder: 'Ex: residência da parte autora / espaço supervisionado'},
+                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'Ex: faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
                 ]
             },
 
@@ -1032,24 +1129,786 @@ const configCamposCivil = {
     // --- BANCÁRIOS ---
     'civil_emprestimo_pessoal_indevido_nao_consignado': {
         campos: [
-            // Ex: { id: 'nome', label: 'label', type: 'text', placeholder: 'placeholder', mask: 'moeda' }
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):', type: 'text', placeholder: 'Ex: Maria da Silva', col: 'full-width'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
+            { id: 'numeroConta', label: 'Número da Conta do(a) Autor(a):', type: 'text'},
+            { id: 'agenciaConta', label: 'Agência da Conta do(a) Autor(a):', type: 'text'},
+
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Identificação da Instituição Financeira', type: 'titulo'},
+            { id: 'nomeInstituicao', label: 'Nome da Instituição:', type: 'text'},
+            { id: 'cnpjInstituicao', label: 'CNPJ da Instituição:', type: 'text'},
+            { id: 'enderecoSedeInstituicao', label: 'Endereço da Sede da Instituição:', type: 'text'},
+            { id: 'enderecoEletronicoInstituicao', label: 'Endereço Eletrônico da Instituição:', type: 'text'},
+
+            { label: 'Dados do Contrato Impugnado', type: 'titulo'},
+            { id: 'modalidadeContrato', label: 'Modalidade do Contrato:', type: 'text', placeholder: 'Ex: empréstimo pessoal, crédito pessoal, CDC, crédito pré-aprovado'},
+            { id: 'numeroContratoEmprestimo', label: 'Número do Contrato:', type: 'text'},
+            { id: 'dataContratacaoEmprestimo', label: 'Data da Contratação:', type: 'text', placeholder: 'Ex: 15/08/2025'},
+            { id: 'canalContratacao', label: 'Canal de Contratação Informado pela Ré:', type: 'text', placeholder: 'Ex: aplicativo, caixa eletrônico, internet banking, agência, correspondente'},
+            { id: 'valorEmprestado', label: 'Valor Emprestado:', type: 'text', placeholder: 'Ex: R$ 5.000,00', mask: 'moeda', extenso: true},
+            { id: 'quantidadeParcelas', label: 'Quantidade de Parcelas:', type: 'text', placeholder: 'Ex: 36'},
+            { id: 'valorParcela', label: 'Valor da Parcela:', type: 'text', placeholder: 'Ex: R$ 210,00', mask: 'moeda', extenso: true},
+            { id: 'parcelasDebitadas', label: 'Parcelas Debitadas até o Ajuizamento:', type: 'text', placeholder: 'Ex: 4'},
+            { id: 'totalDebitado', label: 'Total Debitado até o Ajuizamento:', type: 'text', placeholder: 'Ex: R$ 840,00', mask: 'moeda', extenso: true},
+
+            { label: 'Dos Fatos e Ocorrência', type: 'titulo'},
+            { id: 'mesAnoOcorrencia', label: 'Ano e Mês que Percebeu Débitos/Cobranças:', type: 'text'},
+            { id: 'meioConstatacao', label: 'A Parte Autora Percebeu a Ocorrência ao Consultar:', type: 'select', options: ['os extratos bancários', 'o aplicativo do(a) réu(ré)', 'o Registrato do Banco Central']},
+            { id: 'ocorrenciaIndevida', label: 'A Parte Autora Percebeu: (Débitos, Cobranças, ..)', type: 'textarea', col: 'full-width'},
+            { id: 'situacaoCredito', label: 'Situação do Valor do Suposto Empréstimo:', type: 'select', options: ['nao_creditado', 'creditado_desviado', 'creditado_mantido']},
+            { id: 'dataCreditoDesviado', label: 'Data em que o Valor foi Creditado (se Desviado):', type: 'text', placeholder: 'Ex: 15/08/2025'},
+            { id: 'meioTransferenciaDesviado', label: 'Meio da Transferência por Terceiros (Ex: PIX, TED):', type: 'text', placeholder: 'Ex: PIX'},
+            {
+                id: 'solucaoAdministrativa',
+                label: 'Tentativa de Solução Administrativa:',
+                type: 'text',
+                placeholder: 'Ex: contestação na agência, SAC protocolo nº 12345, Ouvidoria, consumidor.gov.br, Procon',
+                col: 'full-width'
+            },
+            {
+                id: 'houveBoletimOcorrencia',
+                label: 'Houve Registro de Boletim de Ocorrência?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'numeroBoletimOcorrencia', label: 'Número do Boletim de Ocorrência:', type: 'text' }
+                ]
+            },
+            {
+                id: 'situacaoCobrancaAtual',
+                label: 'Situação Atual das Cobranças/Débitos:',
+                type: 'select',
+                options: [
+                    'Os débitos continuam sendo realizados mensalmente.',
+                    'A ré mantém as cobranças e a negativação do nome da parte autora.'
+                ],
+                col: 'full-width'
+            },
+            {
+                id: 'impactoFinanceiroAutor',
+                label: 'Impacto dos Descontos/Cobranças:',
+                type: 'select',
+                options: [
+                    'comprometem a renda da parte autora, destinada a alimentação, moradia e despesas básicas',
+                    'impedem a parte autora de obter crédito no comércio'
+                ],
+                col: 'full-width'
+            },
+
+            { label: 'Fundamentação, Danos e Pedidos', type: 'titulo'},
+            {
+                id: 'isContratacaoEletronica',
+                label: 'A Ré Alega Contratação Eletrônica / via Aplicativo?',
+                type: 'checkbox'
+            },
+            {
+                id: 'haDescontosAnteriores30032021',
+                label: 'Há Descontos Anteriores a 30/03/2021?',
+                type: 'checkbox'
+            },
+            {
+                id: 'houveNegativacao',
+                label: 'Houve Inclusão do Nome da Parte Autora em Cadastro de Inadimplentes?',
+                type: 'checkbox'
+            },
+            {
+                id: 'circunstanciasDesvioProdutivo',
+                label: 'Circunstâncias Concretas do Desvio Produtivo (Opcional):',
+                type: 'text',
+                placeholder: 'Ex: houve atraso no pagamento de contas essenciais, restrição de crédito e diversos deslocamentos sem solução',
+                col: 'full-width'
+            },
+            {
+                id: 'valorRestituicaoDobro',
+                label: 'Valor da Restituição em Dobro Pretendida:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorDanosMorais',
+                label: 'Valor da Indenização por Danos Morais:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'multaDebitoIndevido',
+                label: 'Valor da Multa por Débito Realizado / Descumprimento:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'manifestarAudienciaConciliacao',
+                label: 'Manifestar sobre Audiência de Conciliação (Art. 319, VII, do CPC)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'interesseAudienciaConciliacao',
+                        label: 'Opção na Audiência de Conciliação:',
+                        type: 'select',
+                        options: [
+                            'interesse',
+                            'desinteresse'
+                        ]
+                    }
+                ]
+            },
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['JUIZADO ESPECIAL CÍVEL', 'VARA CÍVEL']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ]
     },
     'civil_nulidade_cartao_credito_rmc': {
         campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):', type: 'text', placeholder: 'Ex: Maria da Silva', col: 'full-width'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'idadeAutor', label: 'Idade do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'select', options: ['aposentado(a)', 'pensionista']},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Identificação da Instituição Financeira', type: 'titulo'},
+            { id: 'nomeInstituicao', label: 'Nome da Instituição:', type: 'text'},
+            { id: 'cnpjInstituicao', label: 'CNPJ da Instituição:', type: 'text'},
+            { id: 'enderecoSedeInstituicao', label: 'Endereço da Sede da Instituição:', type: 'text'},
+            { id: 'enderecoEletronicoInstituicao', label: 'Endereço Eletrônico da Instituição:', type: 'text'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'nbBeneficio', label: 'Número do Benefício (NB):', type: 'text', placeholder: 'Ex: 123.456.789-0' },
+            { id: 'especieBeneficio', label: 'Espécie do Benefício:', type: 'text', placeholder: 'Ex: aposentadoria por idade, benefício assistencial ao idoso' },
+            { id: 'naturezaRendaBeneficio', label: 'O Benefício Previdenciário é Qual Fonte de Renda:', type: 'select', options: ['principal', 'única']},
+            { id: 'mesAnoInicioDesconto', label: 'Mês/Ano em que Percebeu o Desconto:', type: 'text', placeholder: 'Ex: janeiro/2025'},
+            { id: 'rubricaDescontoRmc', label: 'Rubrica do Desconto no Extrato do INSS:', type: 'select', options: ['EMPRÉSTIMO SOBRE A RMC', 'RESERVA DE MARGEM CONSIGNÁVEL', 'CARTÃO CONSIGNADO']},
+            {
+                id: 'versaoFatosRmc',
+                label: 'Versão dos Fatos (RMC):',
+                type: 'select',
+                options: [
+                    'induzimento_erro',
+                    'contratacao_nao_reconhecida'
+                ]
+            },
+            {
+                id: 'solucaoAdministrativaRmc',
+                label: 'Tentativa de Solução Administrativa:',
+                type: 'text',
+                placeholder: 'Ex: reclamação na agência, SAC protocolo nº 12345, Ouvidoria, consumidor.gov.br, Procon',
+                col: 'full-width'
+            },
+            {
+                id: 'perfilVulnerabilidadeAutor',
+                label: 'Perfil de Vulnerabilidade da Parte Autora:',
+                type: 'text',
+                placeholder: 'Ex: idosa / idosa e de baixa renda / de pouca instrução'
+            },
+            {
+                id: 'destinoVerbaAlimentar',
+                label: 'Destinação da Verba Alimentar Comprometida:',
+                type: 'text',
+                placeholder: 'Ex: alimentação, medicamentos e moradia'
+            },
+
+            { label: 'Dados do Contrato Impugnado (RMC)', type: 'titulo' },
+            { id: 'numeroContratoRmc', label: 'Número do Contrato:', type: 'text', placeholder: 'Ex: 123456789'},
+            { id: 'dataInclusaoRmc', label: 'Data de Inclusão:', type: 'text', placeholder: 'Ex: 15/08/2025'},
+            { id: 'limiteCartaoRmc', label: 'Limite do Cartão:', type: 'text', placeholder: 'Ex: R$ 1.500,00', mask: 'moeda', extenso: true},
+            { id: 'valorDescontoMensalRmc', label: 'Valor Reservado (RMC) / Desconto Mensal:', type: 'text', placeholder: 'Ex: R$ 75,90', mask: 'moeda', extenso: true},
+            { id: 'primeiroDescontoRmc', label: 'Primeiro Desconto (Mês/Ano):', type: 'text', placeholder: 'Ex: 09/2025'},
+            { id: 'quantidadeDescontosRmc', label: 'Descontos Realizados até o Ajuizamento:', type: 'text', placeholder: 'Ex: 12'},
+            { id: 'totalDescontadoRmc', label: 'Total Descontado até o Ajuizamento:', type: 'text', placeholder: 'Ex: R$ 910,80', mask: 'moeda', extenso: true},
+            { id: 'valorRestituicaoDobroRmc', label: 'Valor da Restituição em Dobro até o Ajuizamento:', type: 'text', placeholder: 'Ex: R$ 1.821,60', mask: 'moeda', extenso: true},
+            {
+                id: 'evolucaoDividaRmc',
+                label: 'Evolução da Dívida Após os Descontos:',
+                type: 'select',
+                options: [
+                    'não diminuiu',
+                    'aumentou'
+                ]
+            },
+            {
+                id: 'houveCreditoSaqueRmc',
+                label: 'Houve Valor Eventualmente Creditado na Conta (Saque)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'valorCreditadoSaqueRmc', label: 'Valor Creditado na Conta (Saque):', type: 'text', mask: 'moeda', extenso: true },
+                    { id: 'dataCreditoSaqueRmc', label: 'Data do Crédito (Saque):', type: 'text', placeholder: 'Ex: 15/08/2025' },
+                ]
+            },
+
+            {
+                id: 'precedentesLocaisRmc',
+                label: 'Precedentes do TJCE / Turma Recursal Local sobre RMC (Opcional):',
+                type: 'textarea',
+                placeholder: 'Cole aqui os julgados do TJCE ou da Turma Recursal local sobre RMC.',
+                col: 'full-width'
+            },
+            {
+                id: 'haDescontosAnteriores30032021',
+                label: 'Há Descontos Anteriores a 30/03/2021?',
+                type: 'checkbox'
+            },
+            {
+                id: 'circunstanciasDesvioProdutivo',
+                label: 'Circunstâncias Concretas do Desvio Produtivo (Opcional):',
+                type: 'text',
+                placeholder: 'Ex: No caso concreto, houve comprometimento do pagamento de medicamentos, contas atrasadas e diversos deslocamentos',
+                col: 'full-width'
+            },
+            {
+                id: 'valorDanosMorais',
+                label: 'Valor da Indenização por Danos Morais:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'multaDescontoRmc',
+                label: 'Valor da Multa por Desconto Realizado / Descumprimento:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'manifestarAudienciaConciliacao',
+                label: 'Manifestar sobre Audiência de Conciliação (Art. 319, VII, do CPC)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'interesseAudienciaConciliacao',
+                        label: 'Opção na Audiência de Conciliação:',
+                        type: 'select',
+                        options: [
+                            'interesse',
+                            'desinteresse'
+                        ]
+                    }
+                ]
+            },
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['JUIZADO ESPECIAL CÍVEL', 'VARA CÍVEL']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ],
-        teses: [
-        ]
     },
     'civil_restituicao_danos_morais_consignado_nao_contratado': {
         campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'select', options: ['aposentado(a)', 'pensionista']},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Identificação da Instituição Financeira', type: 'titulo'},
+            { id: 'nomeInstituicao', label: 'Nome da Instituição:', type: 'text', placeholder: 'Ex: Banco BMG S.A.'},
+            { id: 'cnpjInstituicao', label: 'CNPJ da Instituição:', type: 'text', placeholder: 'Ex: 61.186.680/0001-74'},
+            { id: 'enderecoSedeInstituicao', label: 'Endereço da Sede da Instituição:', type: 'text', placeholder: 'Ex: Avenida ..., nº ..., Bairro, Cidade/UF, CEP ...'},
+            { id: 'enderecoEletronicoInstituicao', label: 'Endereço Eletrônico da Instituição:', type: 'text', placeholder: 'Ex: juridico@banco.com.br'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'nbBeneficio', label: 'Número do Benefício (NB):', type: 'text', placeholder: 'Ex: 123.456.789-0' },
+            { id: 'especieBeneficio', label: 'Espécie do Benefício:', type: 'text', placeholder: 'Ex: Aposentadoria por Idade / Pensão por Morte' },
+            {
+                id: 'tipoRendaBeneficioConsignado',
+                label: 'O Benefício Constitui Qual Tipo de Renda?',
+                type: 'select',
+                options: ['principal', 'única']
+            },
+
+            { label: 'Descoberta do Desconto e Contrato Consignado', type: 'titulo' },
+            {
+                id: 'mesAnoReducaoConsignado',
+                label: 'Mês/Ano em que Percebeu a Redução do Benefício:',
+                type: 'text',
+                placeholder: 'Ex: outubro/2025'
+            },
+            {
+                id: 'numeroContratoConsignado',
+                label: 'Número do Contrato de Empréstimo Consignado:',
+                type: 'text',
+                placeholder: 'Ex: 987654321'
+            },
+
+            { label: 'Características do Contrato Consignado', type: 'titulo' },
+            {
+                id: 'dataInclusaoContratoConsignado',
+                label: 'Data de Inclusão do Contrato:',
+                type: 'text',
+                placeholder: 'Ex: 10/08/2025'
+            },
+            {
+                id: 'valorEmprestadoConsignado',
+                label: 'Valor Emprestado:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'quantidadeParcelasConsignado',
+                label: 'Quantidade de Parcelas:',
+                type: 'text',
+                placeholder: 'Ex: 84'
+            },
+            {
+                id: 'valorParcelaConsignado',
+                label: 'Valor da Parcela:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'primeiroDescontoConsignado',
+                label: 'Primeiro Desconto (Mês/Ano):',
+                type: 'text',
+                placeholder: 'Ex: 09/2025'
+            },
+            {
+                id: 'parcelasDescontadasConsignado',
+                label: 'Parcelas Descontadas até o Ajuizamento:',
+                type: 'text',
+                placeholder: 'Ex: 3'
+            },
+            {
+                id: 'totalDescontadoConsignado',
+                label: 'Total Descontado até o Ajuizamento:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'houveDepositoNaoSolicitadoConsignado',
+                label: 'Houve Crédito / Depósito Não Solicitado na Conta?',
+                type: 'checkbox'
+            },
+            {
+                id: 'tentativaSolucaoAdmConsignado',
+                label: 'Tentativa de Solução Administrativa (Canais e Protocolos):',
+                type: 'text',
+                placeholder: 'Ex: por meio de reclamação na agência, SAC (protocolo nº ...), Ouvidoria, consumidor.gov.br e Procon',
+                col: 'full-width'
+            },
+            {
+                id: 'perfilSubsistenciaConsignado',
+                label: 'Condição da Parte Autora:',
+                type: 'text',
+                placeholder: 'Ex: idosa / de baixa renda'
+            },
+            {
+                id: 'destinacaoVerbaAlimentarConsignado',
+                label: 'Destinação da Verba Alimentar Comprometida:',
+                type: 'text',
+                placeholder: 'Ex: alimentação, medicamentos, moradia',
+                col: 'full-width'
+            },
+            {
+                id: 'impugnarContratoDigitalBiometriaConsignado',
+                label: 'Incluir Impugnação Específica a Contrato Digital / Biometria (Selfie e Geolocalização)?',
+                type: 'checkbox'
+            },
+            {
+                id: 'haDescontosAnterioresModStjConsignado',
+                label: 'Há Descontos Anteriores a 30/03/2021 (Modulação STJ)?',
+                type: 'checkbox'
+            },
+
+            { label: 'Danos Morais', type: 'titulo' },
+            {
+                id: 'perfilDanosMoraisConsignado',
+                label: 'Perfil de Vulnerabilidade (Danos Morais):',
+                type: 'text',
+                placeholder: 'Ex: idosa / hipossuficiente'
+            },
+            {
+                id: 'circunstanciasConcretasDanosMoraisConsignado',
+                label: 'Circunstâncias Concretas do Dano Moral:',
+                type: 'text',
+                placeholder: 'Ex: A situação ocasionou comprometimento do pagamento de medicamentos, contas atrasadas e deslocamentos desnecessários de pessoa com idade avançada',
+                col: 'full-width'
+            },
+            {
+                id: 'valorDanosMorais',
+                label: 'Valor da Indenização por Danos Morais:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+
+            { label: 'Tutela de Urgência', type: 'titulo' },
+            {
+                id: 'valorMultaDescontoConsignado',
+                label: 'Valor da Multa por Desconto Realizado (Astreintes):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorRestituicaoDobroConsignado',
+                label: 'Montante da Restituição em Dobro até o Ajuizamento:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'manifestarAudienciaConciliacaoConsignado',
+                label: 'Incluir Manifestação sobre Audiência de Conciliação (Art. 319, VII, CPC)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'interesseAudienciaConciliacaoConsignado',
+                        label: 'A Parte Autora Tem Interesse na Audiência de Conciliação? (Desmarcado = Desinteresse)',
+                        type: 'checkbox'
+                    }
+                ]
+            },
+
+            {
+                id: 'prioridadeIdosoConsignado',
+                label: 'Requer Prioridade na Tramitação (Pessoa Idosa)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'idadeAutor', label: 'Idade do(a) Autor(a):', type: 'text' },
+                    {
+                        id: 'maiorOitentaAnosConsignado',
+                        label: 'A Parte Autora Possui Mais de 80 Anos (Art. 71, § 5º)?',
+                        type: 'checkbox'
+                    }
+                ]
+            },
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['JUIZADO ESPECIAL CÍVEL', 'VARA CÍVEL']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ]
     },
     'civil_restituicao_danos_morais_golpe_falso_advogado': {
         campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):', type: 'text', placeholder: 'Ex: Maria da Silva', col: 'full-width'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'estadoCivilAutor', label: 'Estado Civil do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'idadeAutor', label: 'Idade do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'select', options: ['aposentado(a)', 'pensionista']},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'R$ 700,00', mask: 'moeda'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Identificação da 1ª Ré (Banco da Parte Autora)', type: 'titulo' },
+            { id: 'nomeBancoAutor', label: 'Nome do Banco da Parte Autora (1ª Ré):', type: 'text' },
+            { id: 'cnpjBancoAutor', label: 'CNPJ do Banco da Parte Autora:', type: 'text' },
+            { id: 'enderecoSedeBancoAutor', label: 'Endereço da Sede do Banco (com CEP):', type: 'text', col: 'full-width' },
+            { id: 'enderecoEletronicoBancoAutor', label: 'Endereço Eletrônico do Banco:', type: 'text' },
+            {
+                id: 'haSegundaReuGolpe',
+                label: 'Há 2ª Ré (Banco / Instituição de Pagamento Recebedora)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeBancoRecebedor', label: 'Nome do Banco/Instituição Recebedora (2ª Ré):', type: 'text' },
+                    { id: 'cnpjBancoRecebedor', label: 'CNPJ da 2ª Ré:', type: 'text' },
+                    { id: 'enderecoSedeBancoRecebedor', label: 'Endereço da Sede da 2ª Ré (com CEP):', type: 'text', col: 'full-width' },
+                    { id: 'enderecoEletronicoBancoRecebedor', label: 'Endereço Eletrônico da 2ª Ré:', type: 'text' },
+                    { id: 'situacaoContaRecebedoraGolpe', label: 'Situação da Conta Destinatária na 2ª Ré:', type: 'text', placeholder: 'Ex: foi aberta pouco antes do golpe / está em nome de terceiro alheio aos fatos / recebeu valores de outras vítimas e os repassou de imediato', col: 'full-width'},
+                    {
+                        id: 'dadosContaDestinatariaGolpe',
+                        label: 'Dados da Conta Destinatária na 2ª Ré (Agência / Conta / Chave PIX):',
+                        type: 'text',
+                        placeholder: 'Ex: agência 0001, conta 12345-6 / chave PIX 00.000.000/0001-00',
+                        col: 'full-width'
+                    },
+                    {
+                        id: 'dataExtratoContaDestinatariaGolpe',
+                        label: 'Data Inicial do Extrato de Movimentação da Conta Destinatária:',
+                        type: 'text',
+                        placeholder: 'Ex: 15/10/2025'
+                    },
+                ]
+            },
+
+            {
+                id: 'valorPrejuizoGolpe',
+                label: 'Valor Total do Prejuízo Sofrido na Fraude:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'impactoConcretoGolpe',
+                label: 'Impacto Concreto do Prejuízo na Parte Autora:',
+                type: 'text',
+                placeholder: 'Ex: comprometeu economias de anos / a renda do benefício / gerou dívidas contraídas / necessidade de empréstimo',
+                col: 'full-width'
+            },
+            {
+                id: 'prioridadeIdosoGolpe',
+                label: 'Requer Prioridade na Tramitação (Pessoa Idosa)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'maiorOitentaAnosGolpe',
+                        label: 'A Parte Autora Possui Mais de 80 Anos (Art. 71, § 5º)?',
+                        type: 'checkbox'
+                    }
+                ]
+            },
+
+            { label: 'Dos Fatos – Processo Real e Abordagem do Golpe', type: 'titulo' },
+            {
+                id: 'naturezaAcaoPatrocinada',
+                label: 'Natureza da Ação Patrocinada:',
+                type: 'text',
+                placeholder: 'Ex: previdenciária, cível'
+            },
+            {
+                id: 'numeroProcessoPatrocinado',
+                label: 'Número do Processo Patrocinado:',
+                type: 'text',
+                placeholder: 'Ex: 0000000-00.2025.8.06.0000'
+            },
+            {
+                id: 'juizoVaraProcessoPatrocinado',
+                label: 'Juízo / Vara em que Tramita o Processo:',
+                type: 'text',
+                placeholder: 'Ex: 1ª Vara da Comarca de Guaraciaba do Norte / Juizado Especial'
+            },
+            {
+                id: 'dataContatoGolpe',
+                label: 'Data em que Recebeu a Mensagem:',
+                type: 'text',
+                placeholder: 'Ex: 15/10/2025'
+            },
+            {
+                id: 'telefoneGolpe',
+                label: 'Número de WhatsApp Utilizado no Golpe:',
+                type: 'text',
+                placeholder: 'Ex: (88) 99999-9999'
+            },
+            {
+                id: 'identidadeFalsaGolpe',
+                label: 'Como o Golpista se Apresentou:',
+                type: 'text',
+                placeholder: 'Ex: a advogada Dra. Thaelle Maria Melo Soares / funcionário(a) do escritório'
+            },
+            {
+                id: 'elementosPerfilGolpe',
+                label: 'Elementos Visuais Usados no Perfil:',
+                type: 'text',
+                placeholder: 'Ex: a foto da advogada e o logotipo do escritório'
+            },
+            {
+                id: 'dadosVerdadeirosCitadosGolpe',
+                label: 'Dados Verdadeiros do Processo Citados na Mensagem:',
+                type: 'text',
+                placeholder: 'Ex: número, nome das partes e assunto'
+            },
+            {
+                id: 'relatoLiberacaoGolpe',
+                label: 'O que o Golpista Informou Sobre a Liberação do Valor:',
+                type: 'text',
+                placeholder: 'Ex: havia sido liberado em favor da parte autora o valor de R$ 15.000,00, referente a RPV/alvará',
+                col: 'full-width'
+            },
+            {
+                id: 'finalidadePagamentoGolpe',
+                label: 'Finalidade Alegada para o Pagamento Prévio via PIX:',
+                type: 'text',
+                placeholder: 'Ex: taxa, custas, imposto'
+            },
+
+            { label: 'Transferências Realizadas no Golpe', type: 'titulo' },
+            { id: 'dataHoraTransferencia1', label: '1ª Transferência – Data e Hora:', type: 'text', placeholder: 'Ex: 15/10/2025, 14h20' },
+            { id: 'valorTransferencia1', label: '1ª Transferência – Valor:', type: 'text', placeholder: 'Ex: R$ 1.500,00', mask: 'moeda' },
+            { id: 'favorecidoTransferencia1', label: '1ª Transferência – Favorecido:', type: 'text', placeholder: 'Ex: João da Silva' },
+            { id: 'instituicaoRecebedora1', label: '1ª Transferência – Instituição Recebedora:', type: 'text', placeholder: 'Ex: Banco XYZ S.A.' },
+            { id: 'chavePixTransferencia1', label: '1ª Transferência – Chave PIX:', type: 'text', placeholder: 'Ex: 123.456.789-00 / e-mail / chave aleatória' },
+            {
+                id: 'haSegundaTransferenciaGolpe',
+                label: 'Houve 2ª Transferência PIX?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'dataHoraTransferencia2', label: '2ª Transferência – Data e Hora:', type: 'text', placeholder: 'Ex: 15/10/2025, 15h05' },
+                    { id: 'valorTransferencia2', label: '2ª Transferência – Valor:', type: 'text', mask: 'moeda' },
+                    { id: 'favorecidoTransferencia2', label: '2ª Transferência – Favorecido:', type: 'text' },
+                    { id: 'instituicaoRecebedora2', label: '2ª Transferência – Instituição Recebedora:', type: 'text' },
+                    { id: 'chavePixTransferencia2', label: '2ª Transferência – Chave PIX:', type: 'text' }
+                ]
+            },
+            {
+                id: 'haTerceiraTransferenciaGolpe',
+                label: 'Houve 3ª Transferência PIX?',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'dataHoraTransferencia3', label: '3ª Transferência – Data e Hora:', type: 'text', placeholder: 'Ex: 15/10/2025, 15h05' },
+                    { id: 'valorTransferencia3', label: '3ª Transferência – Valor:', type: 'text', mask: 'moeda' },
+                    { id: 'favorecidoTransferencia3', label: '3ª Transferência – Favorecido:', type: 'text' },
+                    { id: 'instituicaoRecebedora3', label: '3ª Transferência – Instituição Recebedora:', type: 'text' },
+                    { id: 'chavePixTransferencia3', label: '3ª Transferência – Chave PIX:', type: 'text' }
+                ]
+            },
+            {
+                id: 'descobertaFraudeGolpe',
+                label: 'Como a Fraude Foi Descoberta:',
+                type: 'text',
+                placeholder: 'Ex: o golpista exigiu novos pagamentos / deixou de responder',
+                col: 'full-width'
+            },
+            {
+                id: 'precedentesLocaisGolpe1aReu',
+                label: 'Precedentes do TJCE / Turma Recursal Local – 1ª Ré (Opcional):',
+                type: 'textarea',
+                placeholder: 'Cole aqui os julgados do TJCE ou da Turma Recursal local sobre falha na prestação do serviço / transações atípicas.',
+                col: 'full-width'
+            },
+            {
+                id: 'condutaDefeituosaPixMed1aReu',
+                label: 'Conduta Defeituosa da 1ª Ré no PIX / MED:',
+                type: 'text',
+                placeholder: 'Ex: não bloqueou transações claramente atípicas e não acionou o MED com a rapidez necessária após ser comunicada',
+                col: 'full-width'
+            },
+
+            { label: 'Inexistência de Culpa Exclusiva da Vítima', type: 'titulo' },
+            {
+                id: 'recursosFraudeConvencimentoGolpe',
+                label: 'Elementos que Tornaram a Fraude Convincente:',
+                type: 'text',
+                placeholder: 'Ex: o nome, a foto e o logotipo do escritório',
+                col: 'full-width'
+            },
+            {
+                id: 'perfilHipervulneravelGolpe',
+                label: 'Perfil de Hipervulnerabilidade da Parte Autora:',
+                type: 'text',
+                placeholder: 'Ex: idosa, de baixa escolaridade e residente em zona rural',
+                col: 'full-width'
+            },
+
+            { label: 'Danos Morais', type: 'titulo' },
+            {
+                id: 'naturezaPerdaDanosMoraisGolpe',
+                label: 'Natureza dos Valores Perdidos:',
+                type: 'text',
+                placeholder: 'Ex: suas economias / parte de verba de natureza alimentar',
+                col: 'full-width'
+            },
+            {
+                id: 'valorDanosMorais',
+                label: 'Valor da Indenização por Danos Morais:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+
+            { label: 'Tutela de Urgência', type: 'titulo' },
+            {
+                id: 'usoLimiteChequeEspecialGolpe',
+                label: 'As Transferências Usaram Limite ou Cheque Especial da 1ª Ré?',
+                type: 'checkbox'
+            },
+
+            { label: 'Comunicação da Fraude, MED e Boletim de Ocorrência', type: 'titulo' },
+            {
+                id: 'dataHoraComunicacaoGolpe',
+                label: 'Data e Hora da Comunicação da Fraude:',
+                type: 'text',
+                placeholder: 'Ex: 15/10/2025 às 16h10'
+            },
+            {
+                id: 'canalComunicacao1aReu',
+                label: 'Canal de Comunicação à 1ª Ré:',
+                type: 'text',
+                placeholder: 'Ex: pelo aplicativo / SAC / agência'
+            },
+            {
+                id: 'protocoloComunicacao1aReu',
+                label: 'Número do Protocolo junto à 1ª Ré:',
+                type: 'text'
+            },
+            {
+                id: 'numeroBoletimOcorrencia',
+                label: 'Número do Boletim de Ocorrência (B.O.):',
+                type: 'text'
+            },
+            {
+                id: 'desfechoComunicacao1aReu',
+                label: 'Desfecho Após a Comunicação / MED:',
+                type: 'text',
+                placeholder: 'Ex: a 1ª ré negou a devolução / não houve resposta / o MED foi encerrado sem devolução',
+                col: 'full-width'
+            },
+
+            {
+                id: 'atipicidadeTransferenciasGolpe',
+                label: 'Como as Transferências Fugiam do Perfil da Parte Autora:',
+                type: 'text',
+                placeholder: 'Ex: valores elevados, feitos em sequência, em curto intervalo, para conta nunca antes utilizada, por pessoa idosa que raramente usa o PIX',
+                col: 'full-width'
+            },
+
+            {
+                id: 'manifestarAudienciaConciliacao',
+                label: 'Incluir Manifestação sobre Audiência de Conciliação (Art. 319, VII, CPC)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'interesseAudienciaConciliacao',
+                        label: 'A Parte Autora Tem Interesse na Audiência de Conciliação? (Desmarcado = Desinteresse)',
+                        type: 'checkbox'
+                    }
+                ]
+            },
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['JUIZADO ESPECIAL CÍVEL', 'VARA CÍVEL']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ]
     },
 
@@ -1066,9 +1925,9 @@ const configCamposCivil = {
             { id: 'enderecoEletronicoRequerente', label: 'Endereço Eletrônico do(a) Requerente:', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
             { id: 'grauParentesco', label: 'Grau de Parentesco com o(a) Curatelando(a):', type: 'select', options: ['mãe', 'pai', 'filho(a)', 'irmão(ã)', 'companheiro(a)', 'cônjuge']},
             { id: 'provaParentesco', label: 'Certidão/Declaração que Comprova o Parentesco:', type: 'select', options: ['certidão de nascimento', 'certidão de casamento', 'declaração de união estável']},
-            { id: 'melhoresCondicoes', label: 'O Requerente Reúne as Melhores Condições Para o Encargo:', type: 'select', options: ['é conjuge', 'filho(a) que reside com o(a) curatelando(a)', 'já exerce, de fato, os cuidados diários']},
-            { id: 'prestaCuidado', label: 'Presta Assitência ou Reside com o(a) Curatelado(a)?', type: 'select', options: ['com quem reside', 'prestando assistência diária']},
-            { id: 'dataCuidado', label: 'Data em que o Requerente Começou o Cuidado:', type: 'text'},
+            { id: 'melhoresCondicoes', label: 'O Requerente Reúne as Melhores Condições Para o Encargo:', type: 'select', options: ['é cônjuge', 'filho(a) que reside com o(a) curatelando(a)', 'já exerce, de fato, os cuidados diários']},
+            { id: 'prestaCuidado', label: 'Presta Assistência ou Reside com o(a) Curatelando(a)?', type: 'select', options: ['com quem reside', 'prestando assistência diária']},
+            { id: 'dataCuidado', label: 'Data em que o Requerente Começou o Cuidado:', type: 'text', placeholder: 'Ex: 01/03/2024'},
 
             { label: 'Endereço', type: 'titulo'},
             { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
@@ -1107,7 +1966,7 @@ const configCamposCivil = {
                 label: 'Os Familiares Concordam com a Nomeação?',
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'informarConcordam', label: 'Informar se os Familiares Concordam com a Nomeação:', type: 'text', col: 'full-width'},
+                    { id: 'informarConcordam', label: 'Informar se os Familiares Concordam com a Nomeação:', type: 'text', placeholder: 'Ex: os demais filhos e irmãos concordam expressamente com a nomeação', col: 'full-width'},
                 ]
             },
 
@@ -1118,7 +1977,7 @@ const configCamposCivil = {
                 label: 'O INSS Exige Termo de Curatela', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'exigeTermoPara', label: 'O INSS Exige Termo de Curatela Para:', type: 'text'},
+                    { id: 'exigeTermoPara', label: 'O INSS Exige Termo de Curatela Para:', type: 'text', placeholder: 'Ex: cadastrar procurador / liberar benefício / alterar titularidade'},
                 ]
             },
             { id: 'despesasSemPagamento', label: 'Há Contas e Despesas Médicas Sem Pagamento', type: 'checkbox', col: 'full-width'},
@@ -1130,12 +1989,11 @@ const configCamposCivil = {
             { id: 'condicaoImpedimento', label: 'Em Razão da Condição, o Curatelando:', type: 'textarea', placeholder: 'Ex: não consegue exprimir sua vontade de forma consciente / não reconhece familiares / não compreende o valor do dinheiro / não consegue administrar seus bens e rendimentos', col: 'full-width'},
             { id: 'condicaoDepende', label: 'O Curatelando Depende de Terceiros Para:', type: 'textarea', placeholder: 'descrever atos concretos: receber o benefício, sacar valores, pagar contas, assinar documentos, contratar serviços, tomar medicamentos', col: 'full-width'},
 
-            { id: 'diagnostico', label: 'Diagnóstico:', type: 'text'},
-            { id: 'diagnosticoCid', label: 'CID:', type: 'text'},
-            
-            { id: 'dataLaudo', label: 'Data de Emissão do Laudo Médico:', type: 'data'},
-            { id: 'nomeMedico', label: 'Nome do Médico:', type: 'text'},
-            { id: 'crmMedico', label: 'CRM do Médico:', type: 'text'},
+            { id: 'diagnostico', label: 'Diagnóstico:', type: 'text', placeholder: 'Ex: Doença de Alzheimer / Transtorno do Espectro Autista'},
+            { id: 'diagnosticoCid', label: 'CID:', type: 'text', placeholder: 'Ex: G30.9 / F84.0'},
+            { id: 'dataLaudo', label: 'Data de Emissão do Laudo Médico:', type: 'text', mask: 'data', placeholder: 'Ex: 15/10/2026'},
+            { id: 'nomeMedico', label: 'Nome do Médico:', type: 'text', placeholder: 'Ex: Dr. Carlos Alberto Souza'},
+            { id: 'crmMedico', label: 'CRM do Médico:', type: 'text', placeholder: 'Ex: CRM/CE 12345'},
 
             { label: 'Pedidos', type: 'titulo'},
 
@@ -1209,7 +2067,6 @@ const configCamposCivil = {
                     { id: 'idadeMenor2', label: 'Idade do Menor:'},
                 ]
             },
-
             {
                 id: 'temMenor3',
                 label: '+ Adicionar 3° Menor',
@@ -1221,7 +2078,6 @@ const configCamposCivil = {
                     { id: 'idadeMenor3', label: 'Idade do Menor:'},
                 ]
             },
-
             {
                 id: 'temMenor4',
                 label: '+ Adicionar 4° Menor',
@@ -1250,7 +2106,7 @@ const configCamposCivil = {
 
             { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
 
-            { id: 'obstrucaoContato', label: 'Se não houver obstrução de contato', type: 'checkbox', col: 'full-width'},
+            { id: 'obstrucaoContato', label: 'Houve obstrução de contato / alienação parental', type: 'checkbox', col: 'full-width'},
 
             { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
 
@@ -1262,16 +2118,15 @@ const configCamposCivil = {
                 label: 'O Réu vem Tomando Sozinho(a) Decisões Importantes Sobre a Vida do(s) Filho(s)', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'decisoesImportantes', label: 'Decisões Importantes, Como:', type: 'textarea', col: 'full-width'},
+                    { id: 'decisoesImportantes', label: 'Decisões Importantes, Como:', type: 'textarea', placeholder: 'Ex: escolha de escola, tratamentos médicos ou viagens sem consulta prévia', col: 'full-width'},
                 ]
             },
-
             { 
                 id: 'hipoteseDificultadoContato', 
                 label: 'O Réu tem Dificultado o Contato da Parte Autora', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'dificultadoContato', label: 'Dificultado o Contato, Como:', type: 'textarea', col: 'full-width'},
+                    { id: 'dificultadoContato', label: 'Dificultado o Contato, Como:', type: 'textarea', placeholder: 'Ex: bloqueando chamadas, restringindo visitas ou omitindo informações escolares', col: 'full-width'},
                 ]
             },
 
@@ -1283,11 +2138,10 @@ const configCamposCivil = {
                 label: 'A Parte Autora está sem Contato com o(s) Filho(s)', 
                 type: 'checkbox', 
                 camposOcultos: [
-                    { id: 'semContatoDesde', label: 'Está sem Contato desde:', type: 'text', col: 'full-width'},
+                    { id: 'semContatoDesde', label: 'Está sem Contato desde:', type: 'text', placeholder: 'Ex: 15/08/2026', col: 'full-width'},
                 ]
             },
             { id: 'convivenciaDependeReu', label: 'A Convivência Depende Exclusivamente da Vontade do(a) Réu(ré)', type: 'checkbox', col: 'full-width'},
-
 
             { label: 'Vara', type: 'titulo'},
             { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
@@ -1315,11 +2169,11 @@ const configCamposCivil = {
             { id: 'anoMesMenorReside', label: 'Mês/Ano que os Menores Residem com a Parte Autora:', type: 'text', placeholder: 'Ex: 10/2024'},
             
             { label: 'Dificuldades - Falta da Guarda Legal', type: 'titulo'},
-            { id: 'naoMatricular', label: 'Não consegue matricular o(s) filho(s) na escola', type: 'checkbox'}, 
-            { id: 'autorizarTratamentos', label: 'Autorizar tratamentos médicos', type: 'checkbox'},
-            { id: 'obterDocumentos', label: 'Obter documentos', type: 'checkbox'}, 
-            { id: 'requererBenefícios', label: 'Requerer benefícios previdenciários', type: 'checkbox'}, 
-            { id: 'viajar', label: 'Viajar com o(s) menor(es)', type: 'checkbox'},
+            { id: 'naoMatricular', label: 'Não consegue matricular o(s) filho(s) na escola', type: 'checkbox'},
+            { id: 'autorizarTratamentos', label: 'Não consegue autorizar tratamentos médicos', type: 'checkbox'},
+            { id: 'obterDocumentos', label: 'Encontra obstáculos para obter documentos', type: 'checkbox'},
+            { id: 'requererBenefícios', label: 'Não consegue requerer benefícios previdenciários ou assistenciais', type: 'checkbox'},
+            { id: 'viajar', label: 'Enfrenta entraves para viajar com o(s) menor(es)', type: 'checkbox'},
 
             { label: 'Endereço', type: 'titulo'},
             { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
@@ -1383,40 +2237,35 @@ const configCamposCivil = {
             { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
 
             { id: 'demonstraGuardaNaoViavel', label: 'O que Demonstra que a Guarda Compartilhada não é Viável?', type: 'select', options: ['o desinteresse', 'a distância', 'o risco', 'a recusa'], col: 'full-width'},
-
             { id: 'naoGratuidade', label: 'Se não houver gratuidade para o réu', type: 'checkbox', col: 'full-width'},
-
             { id: 'realizacaoEstudo', label: 'Pedir a Realização de Estudo Psicossocial', type: 'checkbox', col: 'full-width'},
-
-            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', col: 'full-width'},
+            { id: 'precedentes', label: 'Incluir Precedentes Atuais do STJ e do TJCE Aplicáveis ao Caso:', type: 'textarea', placeholder: 'Ex: Jurisprudência do STJ e do TJCE sobre guarda unilateral e melhor interesse do menor...', col: 'full-width'},
 
             { label: 'Hipóteses do Caso', type: 'titulo'},
-            { 
-                id: 'hipoteseDesinteresse', 
-                label: 'Desinteresse', 
-                type: 'checkbox', 
+            {
+                id: 'hipoteseDesinteresse',
+                label: 'Desinteresse',
+                type: 'checkbox',
                 camposOcultos: [
-                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text'},
+                    { id: 'dataNaoVisita', label: 'O(A) Réu(Ré) não Visita o(s) Filho(s) desde:', type: 'text', placeholder: 'Ex: 01/05/2024'},
                 ]
             },
-
-            { 
-                id: 'hipoteseDistancia', 
-                label: 'Distância', 
-                type: 'checkbox', 
+{
+                id: 'hipoteseDistancia',
+                label: 'Distância',
+                type: 'checkbox',
                 camposOcultos: [
-                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text'},
+                    { id: 'reuReside', label: 'O(A) Réu(Ré) Reside em:', type: 'text', placeholder: 'Ex: São Paulo/SP'},
                 ]
             },
-
-            { 
-                id: 'hipoteseRisco', 
-                label: 'Risco', 
-                type: 'checkbox', 
+            {
+                id: 'hipoteseRisco',
+                label: 'Risco',
+                type: 'checkbox',
                 camposOcultos: [
-                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text'},
-                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text'},
-                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
+                    { id: 'convivenciaAssistida', label: 'Requer-se que a Convivência seja Assistida por:', type: 'text', placeholder: 'Ex: familiar indicado / profissional designado'},
+                    { id: 'convivenciaLocal', label: 'Requer-se que a Convivência seja em Local:', type: 'text', placeholder: 'Ex: residência da parte autora / espaço supervisionado'},
+                    { id: 'motivoRisco', label: 'Motivo de Risco:', type: 'textarea', placeholder: 'Ex: faz uso abusivo de álcool/drogas / praticou violência doméstica, com medida protetiva nº ___ / expôs o(s) menor(es) a situações de risco', col: 'full-width'}
                 ]
             },
 
@@ -1432,22 +2281,149 @@ const configCamposCivil = {
     // --- COBRANÇAS ---
     'civil_rescisao_contratual': {
         campos: [
+            { label: 'Dados do(a) Executado(a)', type: 'titulo'},
+            { id: 'nomeExecutada', label: 'Nome do(a) Executado(a):'},
+            { id: 'nacionalidadeExecutada', label: 'Nacionalidade do(a) Executado(a):', type: 'text'},
+            { id: 'estadoCivilExecutada', label: 'Estado Civil do(a) Executado(a):', type: 'text'},
+            { id: 'cpfExecutada', label: 'CPF do(a) Executado(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgExecutada', label: 'RG do(a) Executado(a):', type: 'text'},
+            { id: 'profissaoExecutada', label: 'Profissão do(a) Executado(a):', type: 'text'},
+            { id: 'enderecoEletronicoExecutada', label: 'Endereço Eletrônico do(a) Executado(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneExecutada', label: 'Telefone do(a) Executado(a):', type: 'text', placeholder: 'Ex: 88 99999-9999'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'beneficioPretendido', label: 'Benefício Pretendido:', type: 'text', placeholder: 'Ex: Benefício Assistencial (BPC/LOAS)'},
+            { id: 'numeroProtocolo', label: 'Número do Protocolo do Requerimento:', type: 'text', placeholder: 'Ex: 123456789'},
+            { id: 'dataContrato', label: 'Data em que Firmaram Contrato:', type: 'text', placeholder: 'Ex: 18 de dezembro de 2025'},
+            { id: 'valorMulta', label: 'Valor da Multa por Rescisão: (Retire do Contrato)', type: 'text', placeholder: 'Ex: 20% do valor / R$ 2.000,00'},
+            { id: 'clausulaContrato', label: 'Cláusula do Contrato que se Refere à Multa por Rescisão: (Retire do Contrato)', type: 'text', placeholder: 'Ex: Cláusula 6ª', col: 'full-width'},
+            { id: 'justificativaCancelamento', label: 'Justificativa Falaciosa para o Cancelamento:', type: 'textarea', placeholder: 'Ex: alegação de desistência ou fraude inexistente', col: 'full-width'},
+            { id: 'honorarios', label: 'Ficou Pactuado que os Honorários Seriam no Valor de: (Retire do Contrato)', type: 'text', placeholder: 'Ex: 30% sobre as parcelas vencidas e vincendas', col: 'full-width'},
+
+            { id: 'guiaPagamento', label: 'Houve o Pagamento da GPS (Guia da Previdência Social)?', type: 'checkbox', col: 'full-width'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ]
     },
     'civil_rescisao_contratual_dois_advogados': {
         campos: [
+            { label: 'Dados do(a) Executado(a)', type: 'titulo'},
+            { id: 'nomeExecutada', label: 'Nome do(a) Executado(a):'},
+            { id: 'nacionalidadeExecutada', label: 'Nacionalidade do(a) Executado(a):', type: 'text'},
+            { id: 'estadoCivilExecutada', label: 'Estado Civil do(a) Executado(a):', type: 'text'},
+            { id: 'cpfExecutada', label: 'CPF do(a) Executado(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgExecutada', label: 'RG do(a) Executado(a):', type: 'text'},
+            { id: 'profissaoExecutada', label: 'Profissão do(a) Executado(a):', type: 'text'},
+            { id: 'enderecoEletronicoExecutada', label: 'Endereço Eletrônico do(a) Executado(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneExecutada', label: 'Telefone do(a) Executado(a):', type: 'text', placeholder: 'Ex: 88 99999-9999'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'beneficioPretendido', label: 'Benefício Pretendido:', type: 'text', placeholder: 'Ex: Benefício Assistencial (BPC/LOAS)'},
+            { id: 'numeroProtocolo', label: 'Número do Protocolo do Requerimento:', type: 'text', placeholder: 'Ex: 123456789'},
+            { id: 'dataContrato', label: 'Data em que Firmaram Contrato:', type: 'text', placeholder: 'Ex: 18 de dezembro de 2025'},
+            { id: 'valorMulta', label: 'Valor da Multa por Rescisão: (Retire do Contrato)', type: 'text', placeholder: 'Ex: 20% do valor / R$ 2.000,00'},
+            { id: 'clausulaContrato', label: 'Cláusula do Contrato que se Refere à Multa por Rescisão: (Retire do Contrato)', type: 'text', placeholder: 'Ex: Cláusula 6ª', col: 'full-width'},
+            { id: 'honorarios', label: 'Ficou Pactuado que os Honorários Seriam no Valor de: (Retire do Contrato)', type: 'text', placeholder: 'Ex: 30% sobre as parcelas vencidas e vincendas', col: 'full-width'},
+
+            { 
+                id: 'guiaPagamento', 
+                label: 'Houve o Pagamento da GPS (Guia da Previdência Social)?', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'valorGuia', label: 'Valor Pago na Guia:', type: 'text', mask: 'moeda', extenso: true},
+                ]
+            },
+
+            { label: 'Do Requerimento Protocolado por Outro Profissional', type: 'titulo'},
+            { id: 'beneficioConcedido', label: 'Benefício Concedido Anteriormente:', type: 'text'},
+            { id: 'numeroBeneficioPrimeiroRequerimento', label: 'Número do Benefício Protocolado pelo Outro Profissional:', type: 'text'},
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
         ]
     },
     'civil_cobranca_bpc': {
         campos: [
+            { label: 'Dados do(a) Executado(a)', type: 'titulo'},
+            { id: 'nomeExecutada', label: 'Nome do(a) Executado(a):', type: 'text', placeholder: 'Ex: Maria da Silva', col: 'full-width'},
+            { id: 'nacionalidadeExecutada', label: 'Nacionalidade do(a) Executado(a):', type: 'text', placeholder: 'Ex: brasileira'},
+            { id: 'estadoCivilExecutada', label: 'Estado Civil do(a) Executado(a):', type: 'text', placeholder: 'Ex: solteiro(a) / casado(a)'},
+            { id: 'cpfExecutada', label: 'CPF do(a) Executado(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgExecutada', label: 'RG do(a) Executado(a):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'profissaoExecutada', label: 'Profissão do(a) Executado(a):', type: 'text', placeholder: 'Ex: agricultor(a)'},
+            { id: 'enderecoEletronicoExecutada', label: 'Endereço Eletrônico do(a) Executado(a):', type: 'text', placeholder: 'Ex: mariasilva@gmail.com'},
+            { id: 'telefoneExecutada', label: 'Telefone do(a) Executado(a):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'numeroBeneficio', label: 'NB:', type: 'text', placeholder: 'Ex: 700.123.456-7'},
+            { id: 'dataContrato', label: 'Data em que Firmaram Contrato:', type: 'text', placeholder: 'Ex: 18 de dezembro de 2025'},
+            { id: 'dataRecebimentoBeneficio', label: 'Está Recebendo o Benefício desde:', type: 'text', placeholder: 'Ex: 10 de janeiro de 2026'},
+            { id: 'clausulaContrato', label: 'Cláusula do Contrato que se Refere aos Honorários: (Retire do Contrato)', type: 'text', placeholder: 'Ex: Cláusula 4ª', col: 'full-width'},
+            { id: 'honorarios', label: 'Ficou Pactuado que os Honorários Seriam no Valor de: (Retire do Contrato)', type: 'text', placeholder: 'Ex: 30% sobre as parcelas vencidas e vincendas / R$ 8.000,00', col: 'full-width'},
         ]
     },
     'civil_execucao_salario_maternidade': {
         campos: [
+            { label: 'Dados da Executada', type: 'titulo'},
+            { id: 'nomeExecutada', label: 'Nome da Executada:'},
+            { id: 'nacionalidadeExecutada', label: 'Nacionalidade da Executada:', type: 'text'},
+            { id: 'estadoCivilExecutada', label: 'Estado Civil da Executada:', type: 'text'},
+            { id: 'cpfExecutada', label: 'CPF da Executada:', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgExecutada', label: 'RG da Executada:', type: 'text'},
+            { id: 'profissaoExecutada', label: 'Profissão da Executada:', type: 'text'},
+            { id: 'enderecoEletronicoExecutada', label: 'Endereço Eletrônico da Executada:', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneExecutada', label: 'Telefone da Executada:', type: 'text', placeholder: 'Ex: 88 99999-9999'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Dos Fatos', type: 'titulo'},
+            { id: 'numeroBeneficio', label: 'NB:', type: 'text', placeholder: 'Ex: 700.123.456-7'},
+            { id: 'dataContrato', label: 'Data em que Firmaram Contrato:', type: 'text', placeholder: 'Ex: 18 de dezembro de 2025'},
+            { id: 'porcentagemContrato', label: 'Porcentagem do Valor no Contrato:', type: 'text', placeholder: 'Ex: 40%', mask: 'porcentagem', extenso: true},
+            { id: 'valorContrato', label: 'Valor Total dos Honorários Advocatícios:', type: 'text', placeholder: 'Ex: R$ 2.000,00', mask: 'moeda', extenso: true},
+            { id: 'valorRecebido', label: 'Valor Total Recebido pela Executada:', type: 'text', placeholder: 'Ex: R$ 5.000,00', mask: 'moeda', extenso: true},
+
+            { id: 'guiaPagamento', label: 'Houve o Pagamento da GPS (Guia da Previdência Social)?', type: 'checkbox', col: 'full-width'},
+            { 
+                id: 'houvePagamentoParcial', 
+                label: 'A Executada Efetuou Pagamento Parcial da Obrigação?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {id: 'valorPagoParcial', label: 'Valor Pago Parcialmente:', type: 'text', mask: 'moeda', extenso: true},
+                    {id: 'saldoRemanescente', label: 'Saldo Remanescente Devido:', type: 'text', mask: 'moeda', extenso: true},
+                ]
+            },
         ]
     },
 
@@ -1455,7 +2431,7 @@ const configCamposCivil = {
     'civil_divorcio_litigioso': {
         campos: [
             { label: 'Dados do(a) Autor(a)', type: 'titulo'},
-            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):', type: 'text', placeholder: 'Ex: Maria da Silva', col: 'full-width'},
             { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
             { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
             { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
@@ -1490,8 +2466,8 @@ const configCamposCivil = {
             { id: 'dataCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
             { id: 'regimeCasamento', label: 'Regime:', type: 'select', options: ['comunhão parcial de bens', 'comunhão universal de bens', 'separação de bens', 'participação final nos aquestos']},
             { id: 'matriculaCertidao', label: 'Matrícula da Certidão de Casamento:', type: 'text'},
-            { id: 'cartorioCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
-            { id: 'separacaoMesAno', label: 'Mês/Ano da Separação:', type: 'text'},
+            { id: 'cartorioCasamento', label: 'Cartório de Registro Civil do Casamento:', type: 'text', placeholder: 'Ex: Cartório do 1º Ofício de Registro Civil'},
+            { id: 'separacaoMesAno', label: 'Mês/Ano da Separação:', type: 'text', placeholder: 'Ex: 03/2024'},
             { id: 'naoAcordoDivorcio', label: 'Não Houve Acordo Para o Divórcio Pois:', type: 'select', options: ['se recusa a assinar o divórcio extrajudicial', 'não responde às tentativas de contato']},
             { id: 'descricaoBreve', label: 'Descreva Quem Saiu da Residência:', type: 'textarea', placeholder: 'Ex: o réu deixou o lar / a parte autora saiu da residência comum', col: 'full-width'},
             { id: 'narracaoBreve', label: 'Narração Breve do Ocorrido:', type: 'textarea', placeholder: 'Narração breve, A causa da separação não precisa ser provada.', col: 'full-width'},
@@ -1503,7 +2479,7 @@ const configCamposCivil = {
                 label: 'Deseja Voltar a Usar o Nome de Solteiro?', 
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'nomeSolteiro', label: 'Escreva o Nome de Solteiro(a):', type: 'text', col: 'full-width'},
+                    { id: 'nomeSolteiro', label: 'Escreva o Nome de Solteiro(a):', type: 'text', placeholder: 'Ex: Maria Oliveira', col: 'full-width'},
                 ]
             },
             
@@ -1518,7 +2494,7 @@ const configCamposCivil = {
                 label: 'Possui Filhos Maiores', 
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'nomesFilhos', label: 'Cite o Nome do(s) Filho(s):', type: 'text', col: 'full-width'},
+                    { id: 'nomesFilhos', label: 'Cite o Nome do(s) Filho(s):', type: 'text', placeholder: 'Ex: Lucas da Silva e Ana da Silva', col: 'full-width'},
                 ]
             },
             { 
@@ -1549,8 +2525,159 @@ const configCamposCivil = {
     },
     'civil_divorcio_partilha': {
         campos: [
+            { label: 'Dados do(a) Autor(a)', type: 'titulo'},
+            { id: 'nomeAutor', label: 'Nome do(a) Autor(a):'},
+            { id: 'nacionalidadeAutor', label: 'Nacionalidade do(a) Autor(a):', type: 'text'},
+            { id: 'cpfAutor', label: 'CPF do(a) Autor(a):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgAutor', label: 'RG do(a) Autor(a):', type: 'text'},
+            { id: 'profissaoAutor', label: 'Profissão do(a) Autor(a):', type: 'text'},
+            { id: 'rendaMensalAutor', label: 'Renda Mensal do(a) Autor(a):', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda'},
+            { id: 'enderecoEletronicoAutor', label: 'Endereço Eletrônico do(a) Autor(a):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'propoeDivisao', label: 'Propõe-se a Seguinte Divisão dos Bens:', type: 'textarea', col: 'full-width', placeholder: 'Ex: imóvel para a parte autora, com compensação em dinheiro ao réu; veículo para o réu; venda do imóvel e divisão do valor apurado'},
 
+            { label: 'Endereço', type: 'titulo'},
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep'},
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text'},
+            { id: 'numeroEndereco', label: 'Número:', type: 'text'},
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text'},
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text'},
+            { id: 'ufEndereco', label: 'UF:', type: 'text'},
+
+            { label: 'Imóvel', type: 'titulo'},
+            { id: 'imovelDescricao', label: "Imóvel (Descrição, Endereço, Matrícula):", type: 'text', col: 'full-width'},
+            { id: 'imovelData', label: "Data de Aquisição do Imóvel", type: 'text', mask: 'data'},
+            { id: 'imovelValor', label: "Valor Estimado do Imóvel", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'imovelSituacao', label: "Situação Atual (Ocupado por):", type: 'text', col: 'full-width'},
+
+            { label: 'Veículo', type: 'titulo'},
+            { id: 'veiculoDescricao', label: "Veículo (Marca, Modelo, Ano, Placa, RENAVAM):", type: 'text', col: 'full-width'},
+            { id: 'veiculoData', label: "Data de Aquisição do Veículo", type: 'text', mask: 'data'},
+            { id: 'veiculoValor', label: "Valor Estimado do Veículo", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'veiculoSituacao', label: "Situação Atual (Em Posse de):", type: 'text', col: 'full-width'},
+
+            { label: 'Saldo', type: 'titulo'},
+            { id: 'saldoDescricao', label: "Saldo em Conta/Aplicação, Banco:", type: 'text', col: 'full-width'},
+            { id: 'saldoData', label: "Data de Aquisição do Saldo", type: 'text', mask: 'data'},
+            { id: 'saldoValor', label: "Valor do Saldo", type: 'text', mask: 'moeda', placeholder: 'Ex: R$ 0,00'},
+            { id: 'saldoSituacao', label: "Situação Atual (Em Nome de):", type: 'text', col: 'full-width'},
+
+            { label: 'Valores', type: 'titulo'},
+            { id: 'valorTotalBens', label: 'Valor Total dos Bens', type: 'text', mask: 'moeda', col: 'full-width', placeholder: 'Ex: R$ 0,00'},
+            { id: 'fixacaoValor', label: "40% do Salário Mínimo Vigente:", type: 'text', mask: 'moeda'},
+            { id: 'prazoPagamentoAlimentos', label: "Dia do Mês que os Alimentos Deverão ser Pagos: ", type: 'text', placeholder: 'Ex: 10'},
+
+            { label: 'Identificação do(a) Réu(Ré)', type: 'titulo'},
+            { id: 'nomeReu', label: 'Nome Completo do(a) Réu(Ré):', type: 'text'},
+            { id: 'nacionalidadeReu', label: 'Nacionalidade do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Brasileiro(a)'},
+            { id: 'cpfReu', label: 'CPF do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf'},
+            { id: 'rgReu', label: 'RG do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: 20011234567-0'},
+            { id: 'enderecoReu', label: 'Endereço Completo do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: Nome da Rua, Número, Bairro, Cidade/UF, CEP: 00000-000', col: 'full-width'},
+            { id: 'enderecoEletronicoReu', label: 'Endereço Eletrônico do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: joaosilva@gmail.com'},
+            { id: 'telefoneReu', label: 'Telefone do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: (88) 99999-9999'},
+            { id: 'profissaoReu', label: 'Profissão do(a) Réu(Ré):', type: 'text'},
+            { id: 'decretacaoLiminar', label: 'Pedir a Decretação Liminar do Divórcio por Tutela de Evidência ou Julgamento Antecipado do Mérito', type: 'checkbox', col: 'full-width'},
+
+            {
+                id: 'teseReuEmpregado',
+                label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                ]
+            },
+
+            { label: 'Da Competência', type: 'titulo'},
+            { id: 'juizoCompetente', label: 'Este Juízo é Competente, por ser:', type: 'select', options: ['o domicílio do guardião de filho incapaz', 'o último domicílio do casal, onde a parte autora ainda reside', 'o domicílio do réu'], col: 'full-width'},
+
+            { label: 'Do Casamento', type: 'titulo'},
+            { id: 'dataCasamento', label: 'As Partes Casaram-se Em:', type: 'text', mask: 'data', placeholder: 'Ex: 22/07/1997'},
+            { id: 'matriculaCertidao', label: 'Matrícula da Certidão de Casamento:', type: 'text'},
+            { id: 'cartorioCasamento', label: 'Cartório de Registro Civil do Casamento:', type: 'text', placeholder: 'Ex: Cartório do 1º Ofício de Registro Civil'},
+            { id: 'separacaoMesAno', label: 'Mês/Ano da Separação:', type: 'text', placeholder: 'Ex: 03/2024'},
+            { id: 'naoAcordoDivorcio', label: 'Não Houve Acordo Para o Divórcio Pois:', type: 'select', options: ['se recusa a assinar o divórcio extrajudicial', 'não responde às tentativas de contato', 'está na posse exclusiva dos bens'], col: 'full-width'},
+            { id: 'descricaoBreve', label: 'Descreva Quem Saiu da Residência:', type: 'textarea', placeholder: 'Ex: o réu deixou o lar / a parte autora saiu da residência comum', col: 'full-width'},
+            { id: 'narracaoBreve', label: 'Narração Breve do Ocorrido:', type: 'textarea', placeholder: 'Narração breve, A causa da separação não precisa ser provada.', col: 'full-width'},
+
+            { label: 'Da União', type: 'titulo'},
+            { id: 'houveramFilhos', label: 'Da União, Houveram Filhos?', type: 'checkbox', camposOcultos: [{ id: 'fixacaoValor12', label: 'Valor Total das 12 Prestações dos Alimentos Pretendidos:', type: 'text', mask: 'moeda', col: 'full-width'}]},
+            { id: 'filhosMaiores', label: 'Possui Filhos Maiores', type: 'checkbox', col: 'full-width'},
+            { 
+                id: 'filhosMenores', 
+                label: 'Possui Filhos Menores', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeDataMenores', label: 'Cite os Nomes e Datas de Nascimentos dos Menores', type: 'textarea', col: 'full-width', placeholder: 'NOME, nascido(a) em __/__/____; NOME, nascido(a) em __/__/____'}  
+                ],
+            },
+
+            { label: 'Do Nome', type: 'titulo'},
+            { id: 'parteDesejaNome', label: 'Qual das Partes Deseja Usar o Nome de Solteiro/Casado?', type: 'select', options: ['parte autora', 'parte ré'], col: 'full-width'},
+            { 
+                id: 'nomeSolteiroDeseja', 
+                label: 'Deseja Voltar a Usar o Nome de Solteiro?', 
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'nomeSolteiro', label: 'Escreva o Nome de Solteiro(a):', type: 'text', col: 'full-width'},
+                ]
+            },
+
+            { id: 'decretacaoLiminar', label: 'Pedir a Decretação Liminar do Divórcio por Tutela de Evidência ou Julgamento Antecipado do Mérito', type: 'checkbox', col: 'full-width'},
+
+
+            { label: 'Vara', type: 'titulo'},
+            { id: 'tipoVara', label: 'Selecione o Tipo da Vara:', type: 'select', options: ['VARA DE FAMÍLIA', 'VARA CÍVEL', 'VARA ÚNICA']},
+            { id: 'numeroVara', label: 'Número da Vara:', type: 'text'},
+        ],
+        teses: [
+            {
+                id: 'tese_prioridade_tramitacao',
+                label: 'Prioridade de Tramitação',
+                campos: [
+                    { id: 'idadeAutor', label: 'Idade da Parte Autora:', type: 'text', col: 'full-width'},
+                ]
+            },
+            { 
+                id: 'dividasComuns', 
+                label: 'Se Houver Dívidas Comuns', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'descreverDividas', label: 'Descrever Credor, Origem, Saldo Devedor e Responsável pelo Pagamento:', type: 'textarea', col: 'full-width'}
+                ]
+            },
+            { 
+                id: 'bensParticulares', 
+                label: 'Se Houver Bens Particulares', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'descreverBensParticulares', label: 'Descrever Bens Particulares:', type: 'textarea', col: 'full-width'}
+                ]
+            },
+            { 
+                id: 'usaBemComumSozinho', 
+                label: 'Se um dos Cônjuges usa Sozinho Bem Comum', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'bemPermaneceParte', label: 'Enquanto Não Concluída a Partilha, o Bem Permanece na Posse do(a):', type: 'select', options: ['réu(ré)', 'parte autora']},
+                    { id: 'bem', label: 'Bem que Permanece na Posse Exclusiva:', type: 'text'},
+                ]
+            },
+            { 
+                id: 'filhosMenoresIncapazes', 
+                label: 'Se Houver Filhos Menores ou Incapazes', 
+                type: 'checkbox',
+                campos: [
+                    { id: 'rendaMensalReu', label: 'Renda Mensal do(a) Réu(Ré):', type: 'text', placeholder: 'Ex: R$ 0,00', mask: 'moeda'},
+                    { id: 'gastosMensalMenor', label: 'Gastos Mensais do(s) Menor(es):', type: 'text', placeholder: 'Ex: R$ 1.920,00', mask: 'moeda'},
+                    { id: 'porcentagemFixacaoValor', label: 'Escolher a Porcentagem da Fixação de Alimentos:', type: 'text', placeholder: 'Ex: 30%'},
+                    { id: 'fixacaoAlimentosEm', label: 'Base de Cálculo dos Alimentos:', type: 'select', options: ['salário mínimo', 'rendimentos líquidos']},
+                    { id: 'propoeConvivencia', label: 'Propõe a Seguinte Convivência dos Menores com o Outro Genitor:', type: 'textarea', col: 'full-width', placeholder: 'Ex: fins de semana alternados, das 9h de sábado às 18h de domingo, buscando e entregando o(s) menor(es) na residência da parte autora; metade das férias escolares; Natal e Ano-Novo alternados; Dia dos Pais/Mães com o respectivo genitor; aniversário do(s) menor(es) por algumas horas'},
+                    { id: 'formaPagamento', label: 'Forma de Pagamento dos Alimentos:', type: 'text', placeholder: 'Ex: descontados em folha de pagamento / depositados na conta nº ... até o dia 10 de cada mês', col: 'full-width'}
+                ]
+            },
+            { id: 'partilharDividas', label: 'Partilhar Dívidas Comuns na Mesma Proporção', type: 'checkbox', campos: []},
+            { id: 'pagamentoIndenizacao', label: 'Condenar o Réu ao Pagamento de Indenização pelo Uso Exclusivo do Bem Comum', type: 'checkbox', campos: []},
         ]
+        
     },
     'civil_divorcio_partilha_alimentos': {
         campos: [
@@ -1676,7 +2803,7 @@ const configCamposCivil = {
                 label: 'O(A) Réu(Ré) é Empregado(a) Formalmente',
                 type: 'checkbox',
                 camposOcultos: [
-                    { id: 'teseReuEmpregadoEmpresa', label: 'O(A) Réu(Ré) é Empregado(a) da Empresa:', type: 'text'},
+                    { id: 'teseReuEmpregadoEmpresa', label: 'Nome da Empresa:', type: 'text', col: 'full-width'},
                 ]
             },
 
@@ -1747,20 +2874,962 @@ const configCamposCivil = {
     // --- TRABALHISTAS ---
     'civil_reclamacao_verbas_rescisorias': {
         campos: [
+            { label: 'Dados do(a) Reclamante', type: 'titulo' },
+            { id: 'nomeReclamante', label: 'Nome Completo do(a) Reclamante:', type: 'text', col: 'full-width' },
+            { id: 'nacionalidadeReclamante', label: 'Nacionalidade:', type: 'text' },
+            { id: 'estadoCivilReclamante', label: 'Estado Civil:', type: 'text' },
+            { id: 'profissaoReclamante', label: 'Profissão:', type: 'text' },
+            { id: 'dataNascimentoReclamante', label: 'Data de Nascimento:', type: 'text', placeholder: 'Ex: 15/04/1988' },
+            { id: 'rgReclamante', label: 'RG:', type: 'text' },
+            { id: 'cpfReclamante', label: 'CPF:', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf' },
+            { id: 'pisNitReclamante', label: 'PIS/NIT:', type: 'text' },
+                        { id: 'enderecoEletronicoReclamante', label: 'Endereço Eletrônico:', type: 'text', placeholder: 'Ex: reclamante@gmail.com' },
 
+            { id: 'nomeMaeReclamante', label: 'Nome da Mãe:', type: 'text', col: 'full-width' },
+            {
+                id: 'ctpsDigitalReclamante',
+                label: 'Possui CTPS Digital? (Desmarcado = CTPS Física com Número e Série)',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'ctpsNumeroReclamante', label: 'Número da CTPS:', type: 'text' },
+                    { id: 'ctpsSerieReclamante', label: 'Série da CTPS:', type: 'text' }
+                ]
+            },
+            { label: 'Endereço do(a) Reclamante', type: 'titulo' },
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep' },
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text' },
+            { id: 'numeroEndereco', label: 'Número:', type: 'text' },
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text' },
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text' },
+            { id: 'ufEndereco', label: 'UF:', type: 'text' },
+
+            { label: 'Rito Processual e Identificação da Reclamada', type: 'titulo' },
+            { id: 'ritoSumarissimoReclamacao', label: 'Rito Sumaríssimo (Até 40 Salários Mínimos – Art. 852-A da CLT)? (Desmarcado = Rito Ordinário)', type: 'checkbox', col: 'full-width'},
+            { id: 'nomeReclamada', label: 'Nome / Razão Social da Reclamada:', type: 'text', col: 'full-width' },
+            { id: 'reclamadaPessoaFisica', label: 'A Reclamada é Pessoa Física (CPF)? (Desmarcado = Pessoa Jurídica / CNPJ)', type: 'checkbox', col: 'full-width'},
+            { id: 'cpfCnpjReclamada', label: 'CPF ou CNPJ da Reclamada:', type: 'text'},
+            { id: 'contatoReclamada', label: 'Endereço Eletrônico e Telefone da Reclamada:', type: 'text'},
+            { id: 'enderecoReclamada', label: 'Endereço Completo da Reclamada (com CEP):', type: 'text', placeholder: 'Ex: Rua das Flores, 120, Centro, Guaraciaba do Norte/CE, CEP 62.380-000', col: 'full-width'},
+
+            { label: 'Preliminares', type: 'titulo' },
+            {
+                id: 'situacaoEconomicaReclamanteVerbas',
+                label: 'Situação Econômica do(a) Reclamante (Justiça Gratuita – Art. 790, § 3º, CLT):',
+                type: 'select',
+                options: [
+                    'está desempregada',
+                    'recebe salário inferior a 40% do limite máximo dos benefícios do RGPS'
+                ],
+                col: 'full-width'
+            },
+            {
+                id: 'dataTerminoContratoVerbas',
+                label: 'Data do Término do Contrato de Trabalho:',
+                type: 'text',
+                placeholder: 'Ex: 15/10/2026'
+            },
+            { label: 'Dos Fatos – Dados do Contrato de Trabalho', type: 'titulo' },
+            {
+                id: 'dataAdmissaoVerbas',
+                label: 'Data de Admissão:',
+                type: 'text',
+                placeholder: 'Ex: 02/03/2023'
+            },
+            {
+                id: 'funcaoReclamanteVerbas',
+                label: 'Função Exercida:',
+                type: 'text',
+                placeholder: 'Ex: Auxiliar Administrativo'
+            },
+            {
+                id: 'ultimoSalarioVerbas',
+                label: 'Último Salário:',
+                type: 'text',
+                placeholder: 'Ex: R$ 1.518,00',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'modalidadeRescisaoVerbas',
+                label: 'Modalidade da Rescisão / Encerramento do Contrato:',
+                type: 'text',
+                placeholder: 'Ex: foi dispensada sem justa causa, com aviso prévio indenizado / pediu demissão / teve o contrato por prazo determinado encerrado',
+                col: 'full-width'
+            },
+            {
+                id: 'documentoComprobatorioRescisaoVerbas',
+                label: 'Documento Comprobatório do Término:',
+                type: 'text',
+                placeholder: 'Ex: comunicação de dispensa / termo de rescisão / mensagens',
+                col: 'full-width'
+            },
+            {
+                id: 'situacaoPagamentoVerbasRescisorias',
+                label: 'Situação do Pagamento das Verbas Rescisórias:',
+                type: 'text',
+                placeholder: 'Ex: não pagou nenhuma verba rescisória / pagou apenas parte das verbas rescisórias, no valor de R$ 1.500,00, deixando de pagar férias e 13º / pagou as verbas rescisórias com atraso, em 25/10/2026',
+                col: 'full-width'
+            },
+            {
+                id: 'naoEntregouGuiasFgtsCtpsVerbas',
+                label: 'Reclamada Também Não Entregou Guias do Seguro-Desemprego, Não Liberou FGTS e Não Deu Baixa na CTPS?',
+                type: 'checkbox'
+            },
+            {
+                id: 'situacaoDepositosFgtsVerbas',
+                label: 'Situação dos Depósitos do FGTS:',
+                type: 'text',
+                placeholder: 'Ex: depositou regularmente o FGTS / deixou de depositar o FGTS de 03/2025 a 10/2026, no total de R$ 3.200,00',
+                col: 'full-width'
+            },
+            {
+                id: 'haOutrasParcelasContratoVerbas',
+                label: 'Há Outras Parcelas Devidas Durante o Contrato (Férias Vencidas, 13º, Salários em Atraso)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoOutrasParcelasContratoVerbas',
+                        label: 'Descrição das Outras Parcelas Devidas:',
+                        type: 'text',
+                        placeholder: 'Ex: férias vencidas não gozadas (período 2024/2025), 13º salário de 2025 não pago e salários de agosto e setembro/2026 em atraso',
+                        col: 'full-width'
+                    }
+                ]
+            },
+            {
+                id: 'tentativaCobrancaExtrajudicialVerbas',
+                label: 'Tentativa Prévia de Cobrança junto à Reclamada:',
+                type: 'text',
+                placeholder: 'Ex: procurou a reclamada / enviou mensagem / notificou a reclamada',
+                col: 'full-width'
+            },
+            { label: 'Verbas Devidas (Conforme a Modalidade)', type: 'titulo' },
+            {
+                id: 'modalidadeVerbasDevidasVerbas',
+                label: 'Modalidade da Rescisão para Definição das Verbas:',
+                type: 'select',
+                options: [
+                    'dispensa sem justa causa',
+                    'pedido de demissão',
+                    'contrato a prazo determinado'
+                ]
+            },
+            {
+                id: 'tipoDecimoTerceiroVerbas',
+                label: 'Modalidade do 13º Salário Devido:',
+                type: 'select',
+                options: [
+                    'proporcional',
+                    'integral e proporcional'
+                ]
+            },
+            {
+                id: 'tipoFeriasVerbas',
+                label: 'Modalidade das Férias Devidas:',
+                type: 'select',
+                options: [
+                    'proporcionais',
+                    'vencidas e proporcionais',
+                    'vencidas, em dobro (art. 137 da CLT), e proporcionais'
+                ],
+                col: 'full-width'
+            },
+            {
+                id: 'haAusenciaRecolhimentoInssVerbas',
+                label: '5. Há Ausência de Recolhimento de Contribuições Previdenciárias (INSS/CNIS)?',
+                type: 'checkbox'
+            },
+            {
+                id: 'haDanosMoraisVerbas',
+                label: '6. Incluir Pedido de Danos Morais (Somente com Prejuízo Concreto Comprovado – Arts. 223-A e ss. da CLT)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoDanosMoraisVerbas',
+                        label: 'Descrição do Prejuízo Concreto Comprovado:',
+                        type: 'text',
+                        placeholder: 'Ex: inscrição indevida em cadastro de inadimplentes (SPC/Serasa) e impossibilidade de arcar com despesas essenciais de moradia e alimentação',
+                        col: 'full-width'
+                    },
+                    {
+                        id: 'valorDanosMoraisVerbas',
+                        label: 'Valor da Indenização por Danos Morais:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            { label: 'Pedidos – Obrigações e Liquidação (Art. 840, § 1º, CLT)', type: 'titulo' },
+            {
+                id: 'dataBaixaCtpsProjetadaVerbas',
+                label: 'Data de Saída para Baixa na CTPS (com Projeção do Aviso Prévio):',
+                type: 'text',
+                placeholder: 'Ex: 14/11/2026'
+            },
+            {
+                id: 'valorMultaDiariaCtpsVerbas',
+                label: 'Valor da Multa Diária (Baixa na CTPS):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'diasSaldoSalarioVerbas',
+                label: 'Dias de Saldo de Salário:',
+                type: 'text',
+                placeholder: 'Ex: 15'
+            },
+            {
+                id: 'valorSaldoSalarioVerbas',
+                label: 'Valor Estimado – Saldo de Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'diasAvisoPrevioVerbas',
+                label: 'Dias de Aviso Prévio Indenizado (Lei nº 12.506/2011):',
+                type: 'text',
+                placeholder: 'Ex: 39'
+            },
+            {
+                id: 'valorAvisoPrevioVerbas',
+                label: 'Valor Estimado – Aviso Prévio Indenizado:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorDecimoTerceiroVerbas',
+                label: 'Valor Estimado – 13º Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFeriasVerbas',
+                label: 'Valor Estimado – Férias + 1/3:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFgtsNaoDepositadoVerbas',
+                label: 'Valor Estimado – FGTS Não Depositado (8%):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta40FgtsVerbas',
+                label: 'Valor Estimado – Indenização de 40% do FGTS:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta477Verbas',
+                label: 'Valor Estimado – Multa do Art. 477, § 8º, da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta467Verbas',
+                label: 'Valor Estimado – Multa do Art. 467 da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'haOutrasParcelasPedidosVerbas',
+                label: 'Incluir Linha de Outras Parcelas (Salários Atrasados, 13º de Ano Anterior etc.)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoOutrasParcelasPedidosVerbas',
+                        label: 'Descrição das Outras Parcelas:',
+                        type: 'text',
+                        placeholder: 'Ex: Salários atrasados (ago/2026 e set/2026) / 13º salário de 2025'
+                    },
+                    {
+                        id: 'valorOutrasParcelasPedidosVerbas',
+                        label: 'Valor Estimado – Outras Parcelas:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            {
+                id: 'valorSeguroDesempregoVerbas',
+                label: 'Valor Estimado – Indenização Substitutiva do Seguro-Desemprego:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorTotalEstimadoVerbas',
+                label: 'Valor Total Estimado dos Pedidos:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
         ]
     },
     'civil_reconhecimento_vinculo_verbas_rescisorias': {
         campos: [
+        { label: 'Dados do(a) Reclamante', type: 'titulo' },
+            { id: 'nomeReclamante', label: 'Nome Completo do(a) Reclamante:', type: 'text', col: 'full-width' },
+            { id: 'nacionalidadeReclamante', label: 'Nacionalidade:', type: 'text' },
+            { id: 'estadoCivilReclamante', label: 'Estado Civil:', type: 'text' },
+            { id: 'profissaoReclamante', label: 'Profissão:', type: 'text' },
+            { id: 'dataNascimentoReclamante', label: 'Data de Nascimento:', type: 'text', placeholder: 'Ex: 15/04/1988' },
+            { id: 'rgReclamante', label: 'RG:', type: 'text' },
+            { id: 'cpfReclamante', label: 'CPF:', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf' },
+            { id: 'pisNitReclamante', label: 'PIS/NIT:', type: 'text' },
+                        { id: 'enderecoEletronicoReclamante', label: 'Endereço Eletrônico:', type: 'text', placeholder: 'Ex: reclamante@gmail.com' },
 
+            { id: 'nomeMaeReclamante', label: 'Nome da Mãe:', type: 'text', col: 'full-width' },
+            {
+                id: 'ctpsDigitalReclamante',
+                label: 'Possui CTPS Digital? (Desmarcado = CTPS Física com Número e Série)',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'ctpsNumeroReclamante', label: 'Número da CTPS:', type: 'text' },
+                    { id: 'ctpsSerieReclamante', label: 'Série da CTPS:', type: 'text' }
+                ]
+            },
+            { label: 'Endereço do(a) Reclamante', type: 'titulo' },
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep' },
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text' },
+            { id: 'numeroEndereco', label: 'Número:', type: 'text' },
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text' },
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text' },
+            { id: 'ufEndereco', label: 'UF:', type: 'text' },
+
+            { label: 'Identificação da Reclamada', type: 'titulo' },
+            { id: 'nomeReclamada', label: 'Nome / Razão Social da Reclamada:', type: 'text', col: 'full-width' },
+            { id: 'reclamadaPessoaFisica', label: 'A Reclamada é Pessoa Física (CPF)? (Desmarcado = Pessoa Jurídica / CNPJ)', type: 'checkbox', col: 'full-width'},
+            { id: 'cpfCnpjReclamada', label: 'CPF ou CNPJ da Reclamada:', type: 'text'},
+            { id: 'contatoReclamada', label: 'Endereço Eletrônico e Telefone da Reclamada:', type: 'text'},
+            { id: 'enderecoReclamada', label: 'Endereço Completo da Reclamada (com CEP):', type: 'text', placeholder: 'Ex: Rua das Flores, 120, Centro, Guaraciaba do Norte/CE, CEP 62.380-000', col: 'full-width'},
+
+            { label: 'Preliminares', type: 'titulo' },
+            {
+                id: 'situacaoEconomicaReclamanteVinculo',
+                label: 'Situação Econômica do(a) Reclamante (Justiça Gratuita – Art. 790, § 3º, CLT):',
+                type: 'select',
+                options: [
+                    'está desempregada',
+                    'recebe salário inferior a 40% do limite máximo dos benefícios do RGPS'
+                ],
+                col: 'full-width'
+            },
+            {
+                id: 'dataFimVinculo',
+                label: 'Data do Término do Contrato de Trabalho:',
+                type: 'text',
+                placeholder: 'Ex: 20/10/2026'
+            },
+            {
+                id: 'contratoMaisDeCincoAnosVinculo',
+                label: 'Contrato Durou Mais de 5 Anos (Imprescritibilidade Declaratória – Art. 11, § 1º, CLT)?',
+                type: 'checkbox',
+                col: 'full-width'
+            },
+            { label: 'Dos Fatos – Prestação de Serviços e Remuneração', type: 'titulo' },
+            {
+                id: 'dataInicioVinculo',
+                label: 'Data de Admissão (Início do Vínculo):',
+                type: 'text',
+                placeholder: 'Ex: 10/01/2024'
+            },
+            {
+                id: 'funcaoVinculo',
+                label: 'Função Exercida:',
+                type: 'text',
+                placeholder: 'Ex: Atendente de Balcão'
+            },
+            {
+                id: 'atividadesVinculo',
+                label: 'Descrição das Atividades Exercidas:',
+                type: 'text',
+                placeholder: 'Ex: realizando atendimento ao público, organização de estoque e fechamento de caixa',
+                col: 'full-width'
+            },
+            {
+                id: 'localPrestacaoServicoVinculo',
+                label: 'Local da Prestação de Serviço (Endereço Completo):',
+                type: 'text',
+                placeholder: 'Ex: Rua Principal, nº 120, Centro, Guaraciaba do Norte/CE',
+                col: 'full-width'
+            },
+            {
+                id: 'jornadaVinculo',
+                label: 'Jornada de Trabalho Praticada:',
+                type: 'text',
+                placeholder: 'Ex: de segunda a sábado, das 08h às 17h, com 60 minutos de intervalo',
+                col: 'full-width'
+            },
+            {
+                id: 'salarioVinculo',
+                label: 'Valor do Salário Pactuado:',
+                type: 'text',
+                placeholder: 'Ex: R$ 1.518,00',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'periodicidadeSalarioVinculo',
+                label: 'Periodicidade do Salário:',
+                type: 'select',
+                options: [
+                    'mês',
+                    'semana',
+                    'dia'
+                ]
+            },
+            {
+                id: 'formaPagamentoSalarioVinculo',
+                label: 'Forma de Pagamento do Salário:',
+                type: 'select',
+                options: [
+                    'em dinheiro',
+                    'por PIX',
+                    'por depósito'
+                ]
+            },
+            {
+                id: 'ultimaRemuneracaoVinculo',
+                label: 'Valor da Última Remuneração:',
+                type: 'text',
+                placeholder: 'Ex: R$ 1.518,00',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'nomeSuperiorSubordinacaoVinculo',
+                label: 'Nome do Proprietário / Encarregado (Superior Hierárquico):',
+                type: 'text',
+                placeholder: 'Ex: Sr. João da Silva (proprietário) / Sra. Maria Oliveira (gerente)'
+            },
+            {
+                id: 'atosSubordinacaoVinculo',
+                label: 'Atos de Subordinação e Fiscalização Exercidos:',
+                type: 'text',
+                placeholder: 'Ex: definia horários, distribuía tarefas, fiscalizava o trabalho e aplicava advertências',
+                col: 'full-width'
+            },
+            {
+                id: 'verbasNaoPagasVinculo',
+                label: 'Verbas Não Pagas Durante o Contrato:',
+                type: 'text',
+                placeholder: 'Ex: férias, 13º salário, horas extras e salários em atraso',
+                col: 'full-width'
+            },
+            {
+                id: 'haFraudePejotizacaoMeiVinculo',
+                label: 'Houve Exigência de MEI ou Contrato de Prestação de Serviços (Fraude/Pejotização)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'detalheFraudePejotizacaoMeiVinculo',
+                        label: 'Conduta Utilizada para Mascarar o Vínculo:',
+                        type: 'text',
+                        placeholder: 'Ex: se registrasse como MEI / assinasse contrato de prestação de serviços',
+                        col: 'full-width'
+                    }
+                ]
+            },
+            {
+                id: 'formaEncerramentoVinculo',
+                label: 'Forma de Encerramento do Contrato:',
+                type: 'text',
+                placeholder: 'Ex: foi dispensada sem justa causa, sem receber verbas rescisórias / deixou o emprego em razão de rescisão indireta (art. 483 da CLT)',
+                col: 'full-width'
+            },
+            {
+                id: 'meiosProvaVinculo',
+                label: 'Meios de Prova da Prestação de Serviços:',
+                type: 'text',
+                placeholder: 'Ex: mensagens de WhatsApp, fotos, comprovantes de pagamento, crachá, fardamento, testemunhas: FULANO DE TAL e BELTRANO DE TAL',
+                col: 'full-width'
+            },
+            { label: 'Do Direito – Reconhecimento do Vínculo', type: 'titulo' },
+            {
+                id: 'frequenciaSemanalVinculo',
+                label: 'Frequência Semanal de Trabalho (Não Eventualidade):',
+                type: 'text',
+                placeholder: 'Ex: 6 dias por semana / de segunda a sábado'
+            },
+
+            { label: 'Verbas Rescisórias (Reconhecimento de Vínculo)', type: 'titulo' },
+            {
+                id: 'tipoDecimoTerceiroVinculo',
+                label: 'Modalidade do 13º Salário Devido:',
+                type: 'select',
+                options: [
+                    'proporcional',
+                    'integral e proporcional'
+                ]
+            },
+            {
+                id: 'tipoFeriasVinculo',
+                label: 'Modalidade das Férias Devidas:',
+                type: 'select',
+                options: [
+                    'proporcionais',
+                    'vencidas e proporcionais',
+                    'vencidas, em dobro (art. 137 da CLT), e proporcionais'
+                ],
+                col: 'full-width'
+            },
+            {
+                id: 'haDanosMoraisVinculo',
+                label: '6. Incluir Pedido de Danos Morais (Somente com Prejuízo Concreto Além da Falta de Anotação – Arts. 223-A e ss. da CLT)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoDanosMoraisVinculo',
+                        label: 'Descrição do Prejuízo Concreto Comprovado:',
+                        type: 'text',
+                        placeholder: 'Ex: atraso reiterado de salários, impossibilidade de obter crédito, perda de benefício previdenciário ou tratamento humilhante',
+                        col: 'full-width'
+                    },
+                    {
+                        id: 'valorDanosMoraisVinculo',
+                        label: 'Valor da Indenização por Danos Morais:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            { label: 'Pedidos – Reconhecimento, CTPS e Liquidação (Art. 840, § 1º, CLT)', type: 'titulo' },
+            {
+                id: 'valorMultaDiariaCtpsVinculo',
+                label: 'Valor da Multa Diária (Anotação da CTPS):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'diasSaldoSalarioVinculo',
+                label: 'Dias de Saldo de Salário:',
+                type: 'text',
+                placeholder: 'Ex: 20'
+            },
+            {
+                id: 'valorSaldoSalarioVinculo',
+                label: 'Valor Estimado – Saldo de Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'diasAvisoPrevioVinculo',
+                label: 'Dias de Aviso Prévio Indenizado (Lei nº 12.506/2011):',
+                type: 'text',
+                placeholder: 'Ex: 36'
+            },
+            {
+                id: 'valorAvisoPrevioVinculo',
+                label: 'Valor Estimado – Aviso Prévio Indenizado:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorDecimoTerceiroVinculo',
+                label: 'Valor Estimado – 13º Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFeriasVinculo',
+                label: 'Valor Estimado – Férias + 1/3:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFgtsTodoPeriodoVinculo',
+                label: 'Valor Estimado – FGTS de Todo o Período (8%):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta40FgtsVinculo',
+                label: 'Valor Estimado – Indenização de 40% do FGTS:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta477Vinculo',
+                label: 'Valor Estimado – Multa do Art. 477, § 8º, da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta467Vinculo',
+                label: 'Valor Estimado – Multa do Art. 467 da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorSeguroDesempregoVinculo',
+                label: 'Valor Estimado – Indenização Substitutiva do Seguro-Desemprego:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorTotalEstimadoVinculo',
+                label: 'Valor Total Estimado dos Pedidos:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
         ]
     },
     'civil_rescisao_indireta': {
         campos: [
+            { label: 'Dados do(a) Reclamante', type: 'titulo' },
+            { id: 'nomeReclamante', label: 'Nome Completo do(a) Reclamante:', type: 'text', col: 'full-width' },
+            { id: 'nacionalidadeReclamante', label: 'Nacionalidade:', type: 'text' },
+            { id: 'estadoCivilReclamante', label: 'Estado Civil:', type: 'text' },
+            { id: 'profissaoReclamante', label: 'Profissão:', type: 'text' },
+            { id: 'dataNascimentoReclamante', label: 'Data de Nascimento:', type: 'text', placeholder: 'Ex: 15/04/1988' },
+            { id: 'rgReclamante', label: 'RG:', type: 'text' },
+            { id: 'cpfReclamante', label: 'CPF:', type: 'text', placeholder: 'Ex: 123.456.789-00', mask: 'cpf' },
+            { id: 'pisNitReclamante', label: 'PIS/NIT:', type: 'text' },
+                        { id: 'enderecoEletronicoReclamante', label: 'Endereço Eletrônico:', type: 'text', placeholder: 'Ex: reclamante@gmail.com' },
 
-        ]
+            { id: 'nomeMaeReclamante', label: 'Nome da Mãe:', type: 'text', col: 'full-width' },
+            {
+                id: 'ctpsDigitalReclamante',
+                label: 'Possui CTPS Digital? (Desmarcado = CTPS Física com Número e Série)',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'ctpsNumeroReclamante', label: 'Número da CTPS:', type: 'text' },
+                    { id: 'ctpsSerieReclamante', label: 'Série da CTPS:', type: 'text' }
+                ]
+            },
+            { label: 'Endereço do(a) Reclamante', type: 'titulo' },
+            { id: 'cepEndereco', label: 'CEP:', type: 'text', mask: 'cep' },
+            { id: 'ruaEndereco', label: 'Rua:', type: 'text' },
+            { id: 'numeroEndereco', label: 'Número:', type: 'text' },
+            { id: 'bairroEndereco', label: 'Bairro:', type: 'text' },
+            { id: 'cidadeEndereco', label: 'Cidade:', type: 'text' },
+            { id: 'ufEndereco', label: 'UF:', type: 'text' },
+
+            { label: 'Rito Processual e Identificação da Reclamada', type: 'titulo' },
+            { id: 'ritoSumarissimoReclamacao', label: 'Rito Sumaríssimo (Até 40 Salários Mínimos – Art. 852-A da CLT)? (Desmarcado = Rito Ordinário)', type: 'checkbox', col: 'full-width'},
+            { id: 'nomeReclamada', label: 'Nome / Razão Social da Reclamada:', type: 'text', col: 'full-width' },
+            { id: 'reclamadaPessoaFisica', label: 'A Reclamada é Pessoa Física (CPF)? (Desmarcado = Pessoa Jurídica / CNPJ)', type: 'checkbox', col: 'full-width'},
+            { id: 'cpfCnpjReclamada', label: 'CPF ou CNPJ da Reclamada:', type: 'text'},
+            { id: 'contatoReclamada', label: 'Endereço Eletrônico e Telefone da Reclamada:', type: 'text'},
+            { id: 'enderecoReclamada', label: 'Endereço Completo da Reclamada (com CEP):', type: 'text', placeholder: 'Ex: Rua das Flores, 120, Centro, Guaraciaba do Norte/CE, CEP 62.380-000', col: 'full-width'},
+
+            { label: 'Preliminares', type: 'titulo' },
+            { id: 'situacaoEconomicaReclamante', label: 'Situação Econômica do(a) Reclamante (Justiça Gratuita – Art. 790, § 3º, CLT):', type: 'select', options: ['está desempregada', 'recebe salário inferior a 40% do limite máximo dos benefícios do RGPS'], col: 'full-width'},
+            {
+                id: 'afastouServicoRescisao',
+                label: 'A Parte Reclamante já se Afastou do Serviço? (Desmarcado = Permanece Trabalhando – Art. 483, § 3º, CLT)',
+                type: 'checkbox',
+                camposOcultos: [
+                    { id: 'dataAfastamentoRescisao', label: 'Data do Afastamento:', type: 'text', placeholder: 'Ex: 10/11/2026'},
+                    { id: 'meioComunicacaoAfastamentoRescisao', label: 'Meio pelo qual Comunicou a Reclamada:', type: 'text', placeholder: 'Ex: carta registrada / e-mail / mensagem de WhatsApp', col: 'full-width'}
+                ]
+            },
+
+            { label: 'Dos Fatos – Dados do Contrato de Trabalho', type: 'titulo' },
+            {
+                id: 'dataAdmissaoReclamante',
+                label: 'Data de Admissão:',
+                type: 'text',
+                placeholder: 'Ex: 02/03/2023'
+            },
+            {
+                id: 'funcaoReclamante',
+                label: 'Função Exercida:',
+                type: 'text',
+                placeholder: 'Ex: Auxiliar Administrativo'
+            },
+            {
+                id: 'salarioAtualReclamante',
+                label: 'Salário Atual:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'jornadaTrabalhoReclamante',
+                label: 'Jornada de Trabalho:',
+                type: 'text',
+                placeholder: 'Ex: de segunda a sexta, das 08h às 17h',
+            },
+
+            { label: 'Faltas Graves da Reclamada (Art. 483 da CLT)', type: 'titulo' },
+            {
+                id: 'faltaAtrasoSalario',
+                label: 'Atraso Reiterado ou Falta de Pagamento de Salários?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'detalhamentoAtrasoSalario',
+                        label: 'Detalhamento dos Salários Atrasados ou Não Pagos:',
+                        type: 'text',
+                        placeholder: 'Ex: os salários de agosto, setembro e outubro/2026 foram pagos com atraso de 15 dias / os salários de setembro e outubro/2026 não foram pagos até hoje',
+                        col: 'full-width'
+                    }
+                ]
+            },
+            {
+                id: 'faltaFgtsRescisao',
+                label: 'b) Ausência de Depósitos do FGTS?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'detalhamentoFgtsRescisao',
+                        label: 'Detalhamento da Ausência de FGTS:',
+                        type: 'text',
+                        placeholder: 'Ex: não deposita o FGTS desde 04/2025 / deixou de depositar 08 meses',
+                        col: 'full-width'
+                    },
+                    {
+                        id: 'valorFgtsAtrasoRescisao',
+                        label: 'Valor do FGTS em Atraso:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            {
+                id: 'haOutrasFaltasRescisao',
+                label: 'c) Outras Faltas Graves da Reclamada?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'outrasFaltasGravesRescisao',
+                        label: 'Outras Faltas Graves (Contribuições, Horas Extras, Redução Salarial, Desvio, Rigor/Humilhação, Serviços Alheios):',
+                        type: 'text',
+                        placeholder: 'Ex: ausência de recolhimento das contribuições previdenciárias descontadas do salário / não pagamento de horas extras / redução salarial / desvio de função / rigor excessivo por parte de ...',
+                        col: 'full-width'
+                    }
+                ]
+            },
+            {
+                id: 'tentativaRegularizacaoRescisao',
+                label: 'Tentativa Prévia de Regularização junto à Reclamada:',
+                type: 'text',
+                placeholder: 'Ex: cobrou a regularização verbalmente / enviou mensagem / notificou a reclamada em 10/10/2026',
+                col: 'full-width'
+            },
+            {
+                id: 'meiosProvaFaltasRescisao',
+                label: 'Meios de Prova das Faltas Graves:',
+                type: 'text',
+                placeholder: 'Ex: extratos bancários, extrato do FGTS, CNIS, contracheques, mensagens, testemunhas: João da Silva e Maria Souza',
+                col: 'full-width'
+            },
+            { label: 'Do Direito – Rescisão Indireta', type: 'titulo' },
+            {
+                id: 'complementarAlineasArt483',
+                label: 'Complementar com Outras Alíneas do Art. 483 da CLT ("a", "b", "e" ou "g")?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'outrasAlineasArt483',
+                        label: 'Demais Hipóteses Aplicáveis do Art. 483 da CLT:',
+                        type: 'textarea',
+                        placeholder: 'Ex: tratá-lo com rigor excessivo (alínea “b”), exigir serviços alheios ao contrato (alínea “a”), praticar ato lesivo da honra e boa fama (alínea “e”) ou reduzir seu trabalho de forma a afetar sensivelmente a remuneração (alínea “g”)',
+                        col: 'full-width'
+                    }
+                ]
+            },
+            {
+                id: 'temaRepetitivoFgtsRescisao',
+                label: 'Número do Tema de Recurso Repetitivo do TST (FGTS – Rescisão Indireta):',
+                type: 'text',
+                placeholder: 'Ex: Tema 70 / IRR-1000063-90.2024.5.02.0032',
+                col: 'full-width'
+            },
+            {
+                id: 'precedentesTrt7Rescisao',
+                label: 'Precedentes do TRT da 7ª Região (Opcional):',
+                type: 'text',
+                placeholder: 'Ex: Nesse sentido, a jurisprudência do TRT da 7ª Região entende que...',
+                col: 'full-width'
+            },
+            { label: 'Verbas Rescisórias', type: 'titulo' },
+            {
+                id: 'tipoDecimoTerceiroRescisao',
+                label: 'Modalidade do 13º Salário Devido:',
+                type: 'select',
+                options: [
+                    'proporcional',
+                    'integral e proporcional'
+                ]
+            },
+            {
+                id: 'tipoFeriasRescisao',
+                label: 'Modalidade das Férias Devidas:',
+                type: 'select',
+                options: [
+                    'proporcionais',
+                    'vencidas e proporcionais',
+                    'vencidas, em dobro (art. 137 da CLT), e proporcionais'
+                ]
+            },
+            {
+                id: 'haAusenciaRecolhimentoInssRescisao',
+                label: '5. Há Ausência de Recolhimento de Contribuições Previdenciárias (INSS/CNIS)?',
+                type: 'checkbox', 
+                col: 'full-width'
+            },
+            {
+                id: 'haDanosMoraisRescisao',
+                label: '6. Incluir Pedido de Danos Morais (Arts. 223-A e ss. da CLT)?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoDanosMoraisRescisao',
+                        label: 'Prejuízos Causados pela Conduta da Reclamada:',
+                        type: 'text',
+                        placeholder: 'Ex: contas atrasadas, nome negativado, dificuldade de sustentar a família e constrangimento',
+                        col: 'full-width'
+                    },
+                    {
+                        id: 'valorDanosMoraisRescisao',
+                        label: 'Valor da Indenização por Danos Morais:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            { label: 'Pedidos', type: 'titulo' },
+            {
+                id: 'valorMultaDiariaCtpsRescisao',
+                label: 'Valor da Multa Diária (Anotação da CTPS):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            { label: 'Valores Estimados dos Pedidos (Art. 840, § 1º, CLT)', type: 'titulo' },
+            {
+                id: 'diasSaldoSalarioRescisao',
+                label: 'Dias de Saldo de Salário:',
+                type: 'text',
+                placeholder: 'Ex: 15'
+            },
+            {
+                id: 'valorSaldoSalarioRescisao',
+                label: 'Valor Estimado – Saldo de Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'diasAvisoPrevioRescisao',
+                label: 'Dias de Aviso Prévio Indenizado (Lei nº 12.506/2011):',
+                type: 'text',
+                placeholder: 'Ex: 39'
+            },
+            {
+                id: 'valorAvisoPrevioRescisao',
+                label: 'Valor Estimado – Aviso Prévio Indenizado:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorDecimoTerceiroRescisao',
+                label: 'Valor Estimado – 13º Salário:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFeriasRescisao',
+                label: 'Valor Estimado – Férias + 1/3:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorFgtsNaoDepositadoRescisao',
+                label: 'Valor Estimado – FGTS Não Depositado (8%):',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta40FgtsRescisao',
+                label: 'Valor Estimado – Indenização de 40% do FGTS:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta477Rescisao',
+                label: 'Valor Estimado – Multa do Art. 477, § 8º, da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorMulta467Rescisao',
+                label: 'Valor Estimado – Multa do Art. 467 da CLT:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'haSalariosAtrasadosPedidosRescisao',
+                label: 'Incluir Linha de Salários Atrasados nos Pedidos?',
+                type: 'checkbox',
+                camposOcultos: [
+                    {
+                        id: 'descricaoSalariosAtrasadosPedidosRescisao',
+                        label: 'Descrição da Parcela de Salários Atrasados:',
+                        type: 'text',
+                        placeholder: 'Ex: Salários atrasados (ago/2026 e set/2026)'
+                    },
+                    {
+                        id: 'valorSalariosAtrasadosPedidosRescisao',
+                        label: 'Valor Estimado – Salários Atrasados:',
+                        type: 'text',
+                        mask: 'moeda',
+                        extenso: true
+                    }
+                ]
+            },
+            {
+                id: 'valorSeguroDesempregoRescisao',
+                label: 'Valor Estimado – Indenização Substitutiva do Seguro-Desemprego:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+            {
+                id: 'valorTotalEstimadoRescisao',
+                label: 'Valor Total Estimado dos Pedidos:',
+                type: 'text',
+                mask: 'moeda',
+                extenso: true
+            },
+        ],
     },
-
 };
 
 // =========================================================
