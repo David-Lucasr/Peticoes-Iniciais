@@ -1597,6 +1597,13 @@ const categoriasCivil = {
             { label: 'Guarda Unilateral e Alimentos Provisórios - 30 SM', tipo: 'civil_guarda_unilateral_alimentos_provisorios_30_sm' },
         ]
     },
+    alvara: {
+        titulo: 'Alvará',
+        subtitulo: 'Selecione o tipo de ação de alvará',
+        itens: [
+            { label: 'Alvará de Residuo de Benefício Previdenciário', tipo: 'civil_alvara_residuo_beneficio_previdenciario' },
+        ]
+    },
     bancarios: {
         titulo: 'Bancários',
         subtitulo: 'Selecione o tipo de ação bancária',

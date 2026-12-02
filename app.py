@@ -159,7 +159,6 @@ class Api:
                 f"DECLARAÇÃO DE HIP.docx": f"assets/templates/declaracao_hipossuficiencia{sufixo_rep}.docx",
                 f"DECLARAÇÃO DE RENUNCIA.docx": f"assets/templates/declaracao_renuncia{sufixo_rep}.docx"
             }
-
         try:
             templates_ausentes = []
             for nome_saida, caminho_template_relativo in documentos_para_gerar.items():
